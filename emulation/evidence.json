@@ -749,5 +749,43 @@
       }
     },
     "physical_device_verified": false
+  },
+  "parallel_stage_fifth": {
+    "revision": "7290904d5a750086fa68c619a2200a3cbb77d4c0",
+    "run": 47538747500,
+    "status": "partial",
+    "jobs": {
+      "imu_transport_le": {
+        "job": 145731992445,
+        "conclusion": "success",
+        "checks": 176
+      },
+      "imu_transport_be": {
+        "job": 145731992582,
+        "conclusion": "success",
+        "checks": 176
+      },
+      "recovery_power": {
+        "job": 145731992504,
+        "conclusion": "success",
+        "checks": 24
+      },
+      "uart_cpu1": {
+        "job": 145731992206,
+        "conclusion": "failure",
+        "entries": 0
+      },
+      "uart_cpu2": {
+        "job": 145731992386,
+        "conclusion": "failure",
+        "entries": 0
+      },
+      "uart_cpu3": {
+        "job": 145731992400,
+        "conclusion": "failure",
+        "entries": 0
+      }
+    },
+    "physical_device_verified": false
   }
 }

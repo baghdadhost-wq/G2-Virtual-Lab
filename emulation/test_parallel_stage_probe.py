@@ -56,3 +56,11 @@ class ParallelStageTests(unittest.TestCase):
         row=dict(passed=True,count=2,checks=["one","two"],real_iom_backend=True,original_firmware_executed=False,big_endian=True)
         self.assertTrue(p.validate("imu-transport-be",row)["big_endian"])
         with self.assertRaises(ValueError):p.validate("imu-transport-le",row)
+
+    def test_uart_execution_witness(self):
+        import json
+        row=dict(before=0,after=12,pc=0x438100,cfsr=0,hfsr=0,guards=0,paused=True)
+        self.assertEqual(p.uart_execution("G2_UART_EXEC "+json.dumps(row))["after"],12)
+        for change in (dict(after=0),dict(cfsr=1),dict(guards=1),dict(paused=False)):
+            with self.assertRaises(ValueError):p.uart_execution("G2_UART_EXEC "+json.dumps(dict(row,**change)))
+        with self.assertRaises(ValueError):p.uart_execution("")

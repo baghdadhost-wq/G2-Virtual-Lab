@@ -125,6 +125,19 @@ def replace_exact(source,old,new):
     changed=source.replace(old,new,1)
     lab.require(changed.replace(new,old,1)==source,"unrelated runner changes")
     return changed
+UART_WALL="e=EmulationManager.Instance.CurrentEmulation;e.StartAll();time.sleep(1);e.PauseAll()"
+UART_VIRTUAL="""from Antmicro.Renode.Time import TimeInterval
+cpu=m['sysbus.cpu'];bus=m.SystemBus
+before=int(cpu.ExecutedInstructions)
+EmulationManager.Instance.CurrentEmulation.RunFor(TimeInterval.FromMicroseconds(10000))
+Console.WriteLine('G2_UART_EXEC '+json.dumps(dict(before=before,after=int(cpu.ExecutedInstructions),pc=int(cpu.PC.RawValue),cfsr=int(bus.ReadDoubleWord(0xe000ed28)),hfsr=int(bus.ReadDoubleWord(0xe000ed2c)),guards=int(g.AccessCount),paused=bool(m.IsPaused))))
+Console.Out.Flush()"""
+def uart_execution(log):
+    rows=[json.loads(s.split("G2_UART_EXEC ",1)[1]) for s in log.splitlines() if s.startswith("G2_UART_EXEC ")]
+    lab.require(len(rows)==1,"native UART execution witness")
+    x=rows[0]
+    lab.require(set(x)=={"before","after","pc","cfsr","hfsr","guards","paused"} and all(type(x[k]) is int for k in ("before","after","pc","cfsr","hfsr","guards")) and x["before"]==0 and x["after"]>0 and x["cfsr"]==x["hfsr"]==x["guards"]==0 and x["paused"] is True,"native UART CPU progress/fault evidence")
+    return x
 def frozen_runner(source,model,case):
     lab.require(board_audit.git_blob_sha(model)=="2c1483e9c153d6266a4308ac1a8fe271c9210221","frozen public stock identity")
     if case.startswith("imu-transport"):
@@ -134,7 +147,7 @@ def frozen_runner(source,model,case):
     if case.startswith("uart-cpu"):
         for token in (b"AttachIrqProbe",b"IrqHandlerEntries",b"IrqExceptionEntries",b"LastActiveVector"):
             lab.require(token in model,"UART native IRQ capability")
-        return replace_exact(source,CPU_OLD,CPU_NEW)
+        return replace_exact(replace_exact(source,CPU_OLD,CPU_NEW),UART_WALL,UART_VIRTUAL)
     raise ValueError("unknown frozen input case")
 def validate(case,r):
     lab.require(r.get("passed") is True,"component suite did not pass")
@@ -238,6 +251,7 @@ def run(repo,case,clang,lld):
         report=output/"audit/report.json" if case.startswith("reset-") else output/"report.json"
         lab.require(report.is_file() and report.stat().st_size<=4*1024*1024,"missing component report")
         result=validate(case,json.loads(report.read_text()))
+        if case.startswith("uart-cpu"):result["execution"]=uart_execution((output/"renode.log").read_text())
         stock.emit(stage="parallel-component",lane=stage,case=case,status="passed",source_blob=blob,**result,scope={"uart-cpu1":"Synthetic Cortex-M55 guest UART1 IRQ16; not physical transport","uart-cpu2":"Synthetic Cortex-M55 guest UART2 IRQ17; not physical transport","uart-cpu3":"Synthetic Cortex-M55 guest UART3 IRQ18; not physical transport","imu-transport-le":"Synthetic little-endian IMU FIFO through IOM4 backend","imu-transport-be":"Synthetic big-endian IMU FIFO through IOM4 backend","imu-threshold":"Frozen public stock component, synthetic IOM status transfer and stale threshold acknowledgments, no physical GPIO","pmic-gpio":"Isolated PMIC guest-written GPIO configuration, no pin voltage or IRQ wiring","pmic-interrupt":"Isolated PMIC idle event/enable W1S/W1C banks, no physical IRQ wiring","uart2-rx":"Isolated UART2 clean-byte FIFO; not physical FPC or timing","uart-timeout":"Opt-in UART0 nominal virtual timeout; no physical baud or timing","watchdog-gate":"Synthetic watchdog request gating, not physical reset delivery"}.get(case,SCOPES[stage]),stage_accepted=False,physical_device_verified=False)
     return 0
 if __name__=="__main__":

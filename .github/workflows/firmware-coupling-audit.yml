@@ -1,0 +1,27 @@
+name: Firmware coupling inventory
+on:
+  push:
+    branches: [main]
+    paths: ['emulation/firmware_coupling_audit.py','emulation/test_firmware_coupling_audit.py','.github/workflows/firmware-coupling-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guest:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check acquisition and sanitization tests
+        run: python3 -m unittest emulation.test_firmware_coupling_audit -v
+      - name: Fetch pinned public emulator source
+        run: |
+          git init "$RUNNER_TEMP/blackwall-stock-src"
+          git -C "$RUNNER_TEMP/blackwall-stock-src" remote add origin https://github.com/hmmhmmhm/blackwall.git
+          git -C "$RUNNER_TEMP/blackwall-stock-src" fetch --depth 1 origin f8f632ae0a8e6146dfbbe6279b440ac8c82ccefa
+          git -C "$RUNNER_TEMP/blackwall-stock-src" checkout --detach FETCH_HEAD
+          python3 emulation/lab.py check-upstream "$RUNNER_TEMP/blackwall-stock-src"
+      - name: Audit exact public models (read only)
+        run: python3 emulation/firmware_coupling_audit.py "$RUNNER_TEMP/blackwall-stock-src"
