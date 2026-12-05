@@ -27,3 +27,5 @@ Strict reserved-window native display passed for both exact /38 and /45 (4752389
 GPIO diagnostics passed all four negative cases in actual Renode (47525046571); this verifies strict diagnostic rejection, not the silicon or full GPIO integration. A new stock v1 comparison extends the reserved-window diagnostic to official bootloader/main; exact inputs and original semantic gates remain, separate from prior timed v2 proof.
 
 Official stock v1 control and strict reserved-window bootloader-to-frame both passed 30/30 checks (47525384665), with explicit zero reserved accesses. Added isolated canonical RAM endpoint probe; no whole-board or physical claim.
+
+S01 canonical RAM endpoints passed native synthetic diagnostic (47525902778). MRAM direct-store protection is now a separate reproduction of the pinned upstream isolated model, not a change to the full board. Exact physical MRAM capacity, ROM, persistence, NOR geometry and timing remain open.

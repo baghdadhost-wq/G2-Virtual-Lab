@@ -124,5 +124,20 @@
     "reserved_guard_zero": true,
     "scope": "official stock v1 bootloader-to-frame with isolated 64 KiB reserved window guard; original timed v2 proof separate",
     "physical_device_verified": false
+  },
+  "ram_boundary": {
+    "status": "passed",
+    "revision": "0efa6ece12dcac17c0145bcac849d066c293ff0e",
+    "run": 47525902778,
+    "job": 145692267338,
+    "preflight_job": 145692267615,
+    "host_tests": 40,
+    "guest_readbacks": 6,
+    "host_readbacks": 6,
+    "cfsr": 0,
+    "hfsr": 0,
+    "reference_ram_bytes": 3932160,
+    "scope": "isolated synthetic M55 endpoint loads/stores, no physical/alias/timing claim",
+    "physical_device_verified": false
   }
 }
