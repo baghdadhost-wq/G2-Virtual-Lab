@@ -81,11 +81,12 @@ CASES = {
 NEG_MARKER = b"G2_GPIO_NEGATIVE "
 def negative_guest(operation):
     lab.require(operation in (0x6808,0x6008), "unreviewed GPIO operation")
-    # ldr r1,[pc,#12]; ldr r2,[pc,#16]; movs r0,42; read/write RD4;
-    # movs r0,85; str r0,[r2]; b .; nop; RD4, SRAM.
-    return struct.pack("<II8H2I",0x2007fb00,0x438009,0x4903,0x4a04,
-                       0x202a,operation,0x2055,0x6010,0xe7fe,0xbf00,
-                       0x40010414,0x20000000)
+    # Ready word at SRAM+4; wait for host flag at SRAM+0, then access RD4.
+    # If it returns, store success sentinel at SRAM+8 (must never occur).
+    # Literals at flash+32 and +36; bne loops to the flag read.
+    return struct.pack("<II12H2I",0x2007fb00,0x438009,0x4905,0x4a06,
+                       0x202a,0x6050,0x6813,0x2b01,0xd1fc,operation,
+                       0x2055,0x6090,0xe7fe,0xbf00,0x40010414,0x20000000)
 
 REPORT = """import json
 import time
@@ -94,15 +95,22 @@ from Antmicro.Renode.Core import EmulationManager
 m=monitor.Machine
 g=m['sysbus.gpioInputs']
 b=m.SystemBus
-# RunFor waits for virtual time; an intentional abort can halt that clock.
-# Start asynchronously, wait on wall time for the actual aborted/paused machine.
+# A completed positive prelude proves guest execution before the abort.
+# The aborting translation block may not increment ExecutedInstructions.
+cpu=m['sysbus.cpu']
+pre=int(cpu.ExecutedInstructions)
+ready=int(b.ReadDoubleWord(0x20000004))
+if not m.IsPaused or pre<=0 or ready!=42 or int(b.ReadDoubleWord(0x20000000))!=0 or int(b.ReadDoubleWord(0x20000008))!=0 or int(g.RejectedReads)+int(g.RejectedWrites)!=0:
+    raise ValueError('invalid GPIO prelude')
+b.WriteDoubleWord(0x20000000,1)
+# Start asynchronously: RunFor can hang when the expected abort stops virtual time.
 EmulationManager.Instance.CurrentEmulation.StartAll()
 deadline=time.time()+10
 while time.time()<deadline and not (m.IsPaused and int(g.RejectedReads)+int(g.RejectedWrites)>0):
     time.sleep(0.01)
 if not m.IsPaused or int(g.RejectedReads)+int(g.RejectedWrites)==0:
     raise ValueError('missing GPIO abort boundary')
-Console.WriteLine('G2_GPIO_NEGATIVE '+json.dumps(dict(rejected_reads=int(g.RejectedReads),rejected_writes=int(g.RejectedWrites),sentinel=int(b.ReadDoubleWord(0x20000000)),instructions=int(m['sysbus.cpu'].ExecutedInstructions),paused=bool(m.IsPaused))))
+Console.WriteLine('G2_GPIO_NEGATIVE '+json.dumps(dict(rejected_reads=int(g.RejectedReads),rejected_writes=int(g.RejectedWrites),sentinel=int(b.ReadDoubleWord(0x20000008)),instructions=int(cpu.ExecutedInstructions),pre_instructions=pre,ready=int(b.ReadDoubleWord(0x20000004)),flag=int(b.ReadDoubleWord(0x20000000)),paused=bool(m.IsPaused))))
 Console.Out.Flush()
 """
 def assess_negative(output,case):
@@ -113,8 +121,8 @@ def assess_negative(output,case):
     lab.require(b"This machine has aborted" in output,"missing actual Renode abort")
     record=json.loads(lines[0])
     _,_,reads,writes=CASES[case]
-    lab.require(set(record)=={"rejected_reads","rejected_writes","sentinel","instructions","paused"} and record["paused"] is True and all(type(record[k]) is int for k in ("rejected_reads","rejected_writes","sentinel","instructions")),"negative evidence schema")
-    lab.require(record["rejected_reads"]==reads and record["rejected_writes"]==writes and record["sentinel"]==0 and record["instructions"]>0,"GPIO rejection or sentinel mismatch")
+    lab.require(set(record)=={"rejected_reads","rejected_writes","sentinel","instructions","pre_instructions","ready","flag","paused"} and record["paused"] is True and all(type(record[k]) is int for k in record if k!="paused"),"negative evidence schema")
+    lab.require(record["rejected_reads"]==reads and record["rejected_writes"]==writes and record["sentinel"]==0 and record["ready"]==42 and record["flag"]==1 and record["pre_instructions"]>0 and record["instructions"]>=record["pre_instructions"],"GPIO rejection or sentinel mismatch")
     return {"case":case,**record,"passed":True,"scope":"synthetic guest diagnostic abort; not physical bus fault"}
 
 def run_negative(case):
@@ -126,7 +134,7 @@ def run_negative(case):
         (root/"gpio_inputs.cs").write_bytes((lab.ROOT/"emulation/gpio_inputs.cs").read_bytes())
         (root/"board.repl").write_text((lab.ROOT/"emulation/smoke.repl").read_text()+"\ngpioInputs: Miscellaneous.G2KnownGpioInputs @ sysbus 0x40010404\n")
         (root/"report.py").write_text(REPORT)
-        (root/"smoke.resc").write_text('include @/work/gpio_inputs.cs\nmach create "g2-gpio-negative"\nmachine LoadPlatformDescription @/work/board.repl\n'+setup+'sysbus LoadBinary @/work/program.bin 0x438000\ncpu VectorTableOffset 0x438000\nsysbus WriteDoubleWord 0x20000000 0\ninclude @/work/report.py\nquit\n')
+        (root/"smoke.resc").write_text('include @/work/gpio_inputs.cs\nmach create "g2-gpio-negative"\nmachine LoadPlatformDescription @/work/board.repl\n'+setup+'sysbus LoadBinary @/work/program.bin 0x438000\ncpu VectorTableOffset 0x438000\nsysbus WriteDoubleWord 0x20000000 0\nsysbus WriteDoubleWord 0x20000004 0\nsysbus WriteDoubleWord 0x20000008 0\nemulation RunFor "0.001"\ninclude @/work/report.py\nquit\n')
         name="g2-gpio-negative-"+uuid.uuid4().hex
         command=lab.smoke_command(root);command[3:3]=["-i","--name",name]
         # Match the proven Blackwall console launch: keep stdin open until exit.
