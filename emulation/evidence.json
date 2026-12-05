@@ -548,5 +548,49 @@
     "retained_programmed_bytes": 7,
     "neighbor_samples": 8,
     "physical_device_verified": false
+  },
+  "stock_nor_restart": {
+    "status": "passed",
+    "revision": "d3075fe66d90ba4c1d142bb12a4a6b6befcebee3",
+    "run": 47532575948,
+    "job": 145712825199,
+    "host_tests": 13,
+    "first_checks": 30,
+    "second_checks": 30,
+    "snapshot_bytes": 12582912,
+    "first": {
+      "programs": 283,
+      "program_bytes": 13734,
+      "erases": 137,
+      "reads": 820,
+      "read_bytes": 357431
+    },
+    "second": {
+      "programs": 58,
+      "program_bytes": 13094,
+      "erases": 4,
+      "reads": 1278,
+      "read_bytes": 381530
+    },
+    "first_snapshot_non_erased_bytes": 5675,
+    "changed_bytes_after_second_boot": 10546,
+    "first_guest_durable_write_observed": true,
+    "application_data_consumption_verified": false,
+    "physical_device_verified": false
+  },
+  "combined_stock_candidate": {
+    "status": "passed",
+    "revision": "5fa370233deb5f03574b5b5a25bbfbb8086d06a5",
+    "run": 47532275687,
+    "job": 145711906408,
+    "host_tests": 12,
+    "control_checks": 30,
+    "candidate_checks": 30,
+    "array_reads": 820,
+    "array_bytes": 357431,
+    "last_array_address": 23816448,
+    "reserved_guard_zero": true,
+    "trustzone_permissions_verified": false,
+    "physical_device_verified": false
   }
 }

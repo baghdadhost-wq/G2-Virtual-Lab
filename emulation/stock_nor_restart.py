@@ -46,9 +46,12 @@ Console.WriteLine('G2_STOCK_RESTART '+json.dumps(restart_record))
 Console.Out.Flush()
 """
 KEYS={"paused","unchanged","loaded","programs","program_bytes","erases","reads","read_bytes"}
-def runtime(raw,restore):
+def runtime(raw,restore,trace=False):
     lab.require(raw.count(START)==1 and IMPORT not in raw and EXPORT not in raw,"runtime anchor")
-    return (raw.replace(START,START+IMPORT,1) if restore else raw)+EXPORT
+    result=(raw.replace(START,START+IMPORT,1) if restore else raw)+EXPORT
+    if trace:
+        result+=b"\\nConsole.WriteLine('G2_NOR_ORIGIN '+json.dumps(dict(words=int(restart_q.OriginGuestWords),bytes=int(restart_q.OriginGuestBytes),non_erased=int(restart_q.OriginNonErasedBytes))))\\nConsole.Out.Flush()\\n".replace(b"\\n",b"\n")
+    return result
 def validate(d,loaded):
     lab.require(isinstance(d,dict) and set(d)==KEYS and d["paused"] is True and d["unchanged"] is True and d["loaded"] is loaded,"snapshot record state")
     lab.require(all(type(d[k]) is int and d[k]>=0 for k in ("programs","program_bytes","erases","reads","read_bytes")) and d["reads"]>0 and d["read_bytes"]>0,"snapshot counters")
@@ -75,10 +78,14 @@ def persistence_scope(record,snapshot):
     # changed bytes establish a write, not that the second boot consumes
     # particular application data. No claim of full stock persistence.
     return dict(first_snapshot_non_erased_bytes=non_erased,first_guest_durable_write_observed=record["programs"]>0 and record["program_bytes"]>0 and non_erased>0,application_data_consumption_verified=False)
-def run(repo):
+def run(repo,trace=False):
     repo=lab.check_upstream(repo);lab.inspect_image();os.umask(0o077)
     raw=nw.source(repo,"models/stock24/strict.cs")
     revised=sn.replace_class(raw,nw.storage_class(raw),np.candidate_class(np.source(repo,"tools/renode-mspi1-pio.cs")))
+    if trace:
+        try:from . import nor_origin_trace as origin
+        except ImportError:import nor_origin_trace as origin
+        revised=origin.derive(revised)
     with tempfile.TemporaryDirectory(prefix="g2-stock-restart-") as folder:
         root=lab.external(folder,repo)
         stock.download(root/"stock.evenota");stock.extract(repo,root/"stock.evenota",root)
@@ -91,8 +98,8 @@ def run(repo):
         lab.require(strict.digest(original)==spec["sha256"],"runtime identity")
         sn.component(base,root,"strict.cs","restart-strict.cs",revised)
         first=copy.deepcopy(base);second=copy.deepcopy(base)
-        sn.component(first,root,"run.py","restart-first.py",runtime(original,False))
-        sn.component(second,root,"run.py","restart-second.py",runtime(original,True))
+        sn.component(first,root,"run.py","restart-first.py",runtime(original,False,trace))
+        sn.component(second,root,"run.py","restart-second.py",runtime(original,True,trace))
         lab.require(first["assets"]==second["assets"] and all(first["components"][k]==v for k,v in second["components"].items() if k!="run.py"),"unrelated changes")
         if not strict.execute(repo,root,first,"stock-first",require_guard=True):return 1
         a=observation(root/"stock-first",False)
@@ -105,13 +112,22 @@ def run(repo):
         b=observation(root/"stock-restarted",True)
         after=images(root/"stock-restarted"/"exports")
         lab.require(images(root)==before and images(root/"stock-first"/"exports")==before,"source snapshot mutated")
+        if trace:
+            for tag,loaded in (("stock-first",False),("stock-restarted",True)):
+                lines=(root/tag/"renode.log").read_text(errors="replace").splitlines()
+                records=[json.JSONDecoder().raw_decode(x.split("G2_NOR_ORIGIN ",1)[1])[0] for x in lines if "G2_NOR_ORIGIN " in x]
+                lab.require(len(records)==1,"origin record missing or duplicate")
+                result=origin.assess(records[0],loaded)
+                stock.emit(stage="stock-origin-read",case=tag,status="observed",**result)
+                if loaded:
+                    lab.require(result["restored_non_erased_guest_read_verified"],"restored non-erased FIFO bytes not demonstrated")
         # Stock is allowed to update storage on the second boot. Report
         # change count, never demand unchanged data or fake equivalence.
         changed=sum(sum(x!=y for x,y in zip(before[n],after[n])) for n in SIZES)
         stock.emit(stage="stock-nor-restart",status="passed",snapshot_bytes=sum(SIZES.values()),changed_bytes_after_second_boot=changed,first=a,second=b,**scope,separate_processes=True,only_committed_nor_transferred=True,original_images_unchanged=True,physical_device_verified=False,full_board_promoted=False)
     return 0
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--blackwall",type=Path,required=True)
-    try:sys.exit(run(p.parse_args().blackwall))
+    p=argparse.ArgumentParser();p.add_argument("--blackwall",type=Path,required=True);p.add_argument("--trace",action="store_true");args=p.parse_args()
+    try:sys.exit(run(args.blackwall,args.trace))
     except Exception as exc:
         stock.emit(stage="stock-nor-restart",status="failed",error_type=type(exc).__name__,physical_device_verified=False);sys.exit(1)

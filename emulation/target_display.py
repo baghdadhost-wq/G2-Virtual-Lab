@@ -126,7 +126,7 @@ def execute(root,model,raw,strict_memory=False):
         return assess(boot,touch,logged(log,MARKER),read_file(exports,"family-screen.bin",W*H),read_file(exports,"touch-sram.bin",SRAM_SIZE),read_file(exports,"mapped-main.bin",t.CAPACITY),meta,json.loads(model["touch-profile.json"]),strict_memory=strict_memory)
     finally:
         subprocess.run(["docker","rm","-f",name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=20,check=False)
-def qualify(root,model,reference,candidate,strict_memory=False):
+def qualify(root,model,reference,candidate,strict_memory=False,combined=False,blackwall=None):
     # Identical reviewed observation subset for both, except exact image
     # identity and the memory guard length. The historical 38 audit stays intact.
     stock.emit(stage="display-scenario",status="reviewed-observation-subset",excluded=sorted(EXPECTED_CHANGES),execution_tested=False)
@@ -139,6 +139,18 @@ def qualify(root,model,reference,candidate,strict_memory=False):
         model,evidence=memory_reference.strict_probe(model)
         prefix="strict-display"
         stock.emit(stage="reserved-display-diagnostic",status="diagnostic-only",**evidence)
+    if combined:
+        require(strict_memory and blackwall is not None,"combined candidate prerequisites")
+        try:
+            from . import stock_alias_candidate as alias, stock_nor_candidate as sn, nor_window_probe as nw, nor_persistence_probe as np
+        except ImportError:
+            import stock_alias_candidate as alias, stock_nor_candidate as sn, nor_window_probe as nw, nor_persistence_probe as np
+        raw=model["strict.cs"]
+        require(raw==nw.source(blackwall,"models/faceclaw38/strict.cs"),"exact faceclaw model source")
+        changed=sn.replace_class(raw,nw.storage_class(raw),np.candidate_class(np.source(blackwall,"tools/renode-mspi1-pio.cs")))
+        model={**model,"strict.cs":changed,"board.repl":alias.derive_board(model["board.repl"])}
+        prefix="combined-display"
+        stock.emit(stage="combined-display-derivation",status="diagnostic-only",changed_declarations=["itcm","sram","activationWork"],nor_class_sha256=sn.CANDIDATE_SHA,extra_backing_bytes=0,trustzone_permissions_verified=False)
     control=execute(root/(prefix+"-control"),revised_model(model,reference,candidate,reference,strict_memory),reference,strict_memory)
     stock.emit(stage=prefix+"-control",status="passed" if control["passed"] else "failed",**control)
     if not control["passed"]:return 1
