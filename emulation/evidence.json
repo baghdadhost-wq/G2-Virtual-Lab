@@ -343,5 +343,30 @@
     "mmfar": 536875008,
     "target_unchanged": true,
     "physical_device_verified": false
+  },
+  "ram_alias": {
+    "status": "passed",
+    "revision": "449097aad40244241ad07dbc8176b7d7e3b0c091",
+    "run": 47528779196,
+    "job": 145701115836,
+    "host_tests": 2,
+    "guest_readbacks": 8,
+    "host_readbacks": 8,
+    "cfsr": 0,
+    "hfsr": 0,
+    "extra_backing_bytes": 0,
+    "trustzone_permissions_verified": false,
+    "physical_device_verified": false
+  },
+  "timing_probe_attempt": {
+    "status": "failed",
+    "revision": "449097aad40244241ad07dbc8176b7d7e3b0c091",
+    "run": 47528779196,
+    "job": 145701116069,
+    "observations": [
+      1,
+      1
+    ],
+    "reason": "Single self-branch fixture recorded no ongoing instructions. Replace with active 3-instruction loop and require guest counter evidence. No physical timing claim."
   }
 }

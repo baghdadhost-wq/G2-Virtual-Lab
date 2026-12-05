@@ -2,7 +2,7 @@ name: S01 parallel hardware diagnostics
 on:
   push:
     branches: [main]
-    paths: ['emulation/ram_alias_probe.py','emulation/test_ram_alias_probe.py','emulation/timing_probe.py','emulation/test_timing_probe.py','.github/workflows/s01-parallel.yml']
+    paths: ['emulation/ram_alias_probe.py','emulation/test_ram_alias_probe.py','emulation/timing_probe.py','emulation/test_timing_probe.py','emulation/chip_identity_audit.py','emulation/test_chip_identity_audit.py','.github/workflows/s01-parallel.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,3 +24,19 @@ jobs:
         run: docker pull --platform linux/arm64 ghcr.io/hmmhmmhm/blackwall-renode@sha256:4f5f20c390e8c0d2b6336cdb708023cd2110e98ebaed9ae59f995bc057cbc0f8
       - name: Run isolated native diagnostic
         run: python3 emulation/${{ matrix.probe }}.py
+
+  identity-inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest emulation.test_chip_identity_audit -v
+      - name: Fetch pinned model and compare declared identity
+        run: |
+          git init "$RUNNER_TEMP/blackwall-src"
+          git -C "$RUNNER_TEMP/blackwall-src" remote add origin https://github.com/hmmhmmhm/blackwall.git
+          git -C "$RUNNER_TEMP/blackwall-src" fetch --depth 1 origin f8f632ae0a8e6146dfbbe6279b440ac8c82ccefa
+          git -C "$RUNNER_TEMP/blackwall-src" checkout --detach FETCH_HEAD
+          python3 emulation/chip_identity_audit.py --blackwall "$RUNNER_TEMP/blackwall-src"
