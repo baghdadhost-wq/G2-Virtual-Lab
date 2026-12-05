@@ -29,3 +29,17 @@ test('logical lens ACK masks, message id zero, CRC and NACK semantics',()=>{
  step(ack(2),[false,3,true,true]);
  const single=applyAck(newAttempt(2,71,1,cs),ack(2));a.equal(single.accepted,true);
 });
+
+test('ordered retirement and replay include the entire unresolved private window',()=>{
+ const {windowOutcome}=require('./companion-ack-policy.cjs');
+ const stock={id:0,sid:1,required:3,mask:0,retry:false,deadline:1};
+ const head={id:1,sid:240,required:3,mask:0,retry:false,deadline:100};
+ const tail={id:2,sid:240,required:2,mask:2,retry:false,deadline:100};
+ const w=[stock,head,tail];
+ a.deepEqual(windowOutcome(w,99),{head:null,replay:[]});
+ a.deepEqual(windowOutcome(w,100),{head:null,replay:[1,2]});
+ head.mask=3;a.deepEqual(windowOutcome(w,100),{head:1,replay:[]});
+ tail.retry=true;a.deepEqual(windowOutcome(w,100),{head:1,replay:[1,2]});
+ head.retry=true;a.deepEqual(windowOutcome(w,100),{head:null,replay:[1,2]});
+ a.deepEqual(windowOutcome([stock],100),{head:null,replay:[]});
+});

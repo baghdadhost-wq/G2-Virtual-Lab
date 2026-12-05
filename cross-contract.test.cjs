@@ -40,3 +40,24 @@ test('fresh Kotlin companion ACK policy matches independent reference',{skip:!wi
   }
  }
 });
+
+test('fresh Kotlin ordered completion and whole-window replay matches reference',{skip:!wire},()=>{
+ const {windowOutcome}=require('./companion-ack-policy.cjs');
+ const d=JSON.parse(fs.readFileSync(wire,'utf8')).orderedPolicy;
+ a.ok(d&&d.schema==='faceclaw-ordered-policy/1');
+ a.deepEqual(d.cases.map(c=>c.id),['before-deadline','expired-head','complete-head','tail-nack','head-nack','stock-only']);
+ const expectedStates=[
+ [[0,1,3,0,false,1],[1,240,3,0,false,100],[2,240,2,2,false,100]],
+ [[0,1,3,0,false,1],[1,240,3,0,false,100],[2,240,2,2,false,100]],
+ [[0,1,3,0,false,1],[1,240,3,3,false,100],[2,240,2,2,false,100]],
+ [[0,1,3,0,false,1],[1,240,3,3,false,100],[2,240,2,2,true,100]],
+ [[0,1,3,0,false,1],[1,240,3,3,true,100],[2,240,2,2,true,100]],
+ [[0,1,3,0,false,1]]
+ ];
+ a.deepEqual(d.cases.map(c=>c.now),[99,100,100,100,100,100]);
+ for(const [i,v] of d.cases.entries()){
+  a.deepEqual(v.messages,expectedStates[i],v.id);
+  const m=v.messages.map(([id,sid,required,mask,retry,deadline])=>({id,sid,required,mask,retry,deadline}));
+  a.deepEqual(windowOutcome(m,v.now),{head:v.head,replay:v.replay},v.id);
+ }
+});

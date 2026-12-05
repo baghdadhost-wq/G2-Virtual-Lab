@@ -24,4 +24,13 @@ function applyAck(state,ack){
  }
  return {state:next,accepted,complete:(next.mask&next.required)===next.required};
 }
-module.exports={CFW,DEFAULT_WINDOW,SMALL_WINDOW,SMALL_BYTES,deadline,admitsSmall,newAttempt,applyAck};
+
+// Ordered retirement and whole unresolved-window replay (not the BLE ingress or radio).
+function windowOutcome(messages,now){
+ const privateMessages=messages.filter(m=>m.sid===CFW);
+ const complete=m=>(m.mask&m.required)===m.required;
+ const head=privateMessages[0];
+ const replay=privateMessages.some(m=>m.retry||(!complete(m)&&m.deadline>0&&m.deadline<=now));
+ return {head:head&&!head.retry&&complete(head)?head.id:null,replay:replay?privateMessages.map(m=>m.id):[]};
+}
+module.exports={CFW,DEFAULT_WINDOW,SMALL_WINDOW,SMALL_BYTES,deadline,admitsSmall,newAttempt,applyAck,windowOutcome};
