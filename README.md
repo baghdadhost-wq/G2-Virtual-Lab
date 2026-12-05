@@ -53,3 +53,6 @@ Private native frame interchange and browser import (native-lab.html). Fresh nat
 
 ## v1.6 parallel development
 See [cross-repository qualification](docs/CROSS_REPO.md). Pinned Faceclaw Extended regression and fresh Kotlin fixture/wire interchange; no live device bridge.
+
+## v1.7 Arabic layout contract
+Eight independent synthetic cases for contextual forms, combining marks, mixed numbers/Latin and mirrored punctuation. Both virtual lenses render UTF-8 codepoint signatures; peer CI supplies compiled RTL output for comparison. This tests order and transport, not font shape or optical legibility.

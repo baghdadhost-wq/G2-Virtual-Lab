@@ -12,6 +12,6 @@ const ref=path.join(repo,'tools/screen-recording-visualizer/emulator.js');
 const env={...process.env,FACECLAW_REFERENCE:ref,FACECLAW_PEER:repo,FACECLAW_FIXTURE_DIR:fixtures?fs.realpathSync(fixtures):path.join(repo,'tests/fixtures/screen-recording'),FACECLAW_WIRE_FIXTURE:wire?fs.realpathSync(wire):''};
 for(const file of ['opcodes.fcrec.jsonl','opcodes.expected.json','session.fcrec.jsonl'])need(fs.statSync(path.join(env.FACECLAW_FIXTURE_DIR,file)).size<=16*1024*1024,'fixture too large');
 console.log(JSON.stringify({peer:actual,scope:fixtures?'fresh Kotlin recordings and wire packets':'committed recordings and source constants',hardware:false}));
-const run=cp.spawnSync(process.execPath,['--test','reference-pixels.test.cjs','reference-recordings.test.cjs','cross-contract.test.cjs'],{cwd:root,env,stdio:'inherit'});
+const run=cp.spawnSync(process.execPath,['--test','reference-pixels.test.cjs','reference-recordings.test.cjs','cross-contract.test.cjs','arabic-contract.test.cjs'],{cwd:root,env,stdio:'inherit'});
 if(run.error)throw run.error;
 process.exitCode=run.status===0?0:1;

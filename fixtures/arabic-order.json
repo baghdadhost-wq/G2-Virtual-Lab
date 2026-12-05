@@ -1,0 +1,54 @@
+{
+  "schema": "g2-lab-rtl-contract/1",
+  "scope": "Synthetic codepoint order only; no real glyph shapes or font coverage",
+  "cases": [
+    {
+      "id": "fatha-attaches",
+      "input": "بَب",
+      "shape": true,
+      "visual": "ﺐﺑَ"
+    },
+    {
+      "id": "two-marks",
+      "input": "بَّت",
+      "shape": true,
+      "visual": "ﺖﺑَّ"
+    },
+    {
+      "id": "lam-alef-marks",
+      "input": "سَلَام",
+      "shape": true,
+      "visual": "ﻡﻼَﺳَ"
+    },
+    {
+      "id": "latin-digits",
+      "input": "ابج 123",
+      "shape": true,
+      "visual": "123 ﺞﺑﺍ"
+    },
+    {
+      "id": "arabic-digits",
+      "input": "ابج ١٢٣",
+      "shape": true,
+      "visual": "١٢٣ ﺞﺑﺍ"
+    },
+    {
+      "id": "mixed-latin",
+      "input": "hi ابج there",
+      "shape": true,
+      "visual": "hi ﺞﺑﺍ there"
+    },
+    {
+      "id": "mirrored-brackets",
+      "input": "اب (جد)",
+      "shape": false,
+      "visual": "(دج) با"
+    },
+    {
+      "id": "plain-latin",
+      "input": "Slide 12",
+      "shape": true,
+      "visual": "Slide 12"
+    }
+  ]
+}
