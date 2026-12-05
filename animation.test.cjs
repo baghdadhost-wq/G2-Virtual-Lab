@@ -1,0 +1,21 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),{SceneScreen}=require('./scene.cjs'),{value}=require('./expression.cjs'),{replayScene}=require('./scene-replay.cjs');
+const b=(...x)=>Uint8Array.from(x),w=n=>[n&255,n>>8],seq=(...c)=>[...w(c.length),...c.flatMap(x=>[...w(x.length),...x])],draw=(...c)=>b(26,...seq(...c)),list=(...c)=>b(2,...seq(...c)),upload=(id,d)=>b(21,1,0,...w(id),...w(d.length),0,0,0,0,...w(d.length),...d),frame=t=>({elapsedMs:t,animationPending:false});
+const expr=(...p)=>[255,p.length,...p],anim=expr(1,10,50);
+test('integer expression arithmetic',()=>a.equal(value(b(...expr(1,5,1,3,18,1,2,17)),0,frame(0)).value,13));
+test('integer division invalid returns zero',()=>a.equal(value(b(...expr(1,5,1,0,19)),0,frame(0)).value,0));
+test('framing invalid rejected',()=>a.throws(()=>value(b(255,5,1),0,frame(0)),/truncated/));
+test('unsupported float rejected explicitly',()=>a.throws(()=>value(b(...expr(51)),0,frame(0)),/unsupported/));
+test('time clamps and pending flag',()=>{let f=frame(5);a.equal(value(b(...anim),0,f).value,5);a.equal(f.animationPending,true);f=frame(20);a.equal(value(b(...anim),0,f).value,10);a.equal(f.animationPending,false)});
+function setup(s){s.apply(upload(1,b(0,1,1,0xf0)));s.apply(upload(2,list([4,0,1,0,...anim,0,15])));s.apply(b(27,2,0));s.apply(b(28));return s}
+test('animated root moves pixels at 0,5,10ms',()=>{const s=setup(new SceneScreen(16,2));a.equal(s.displayed[0],15);a.equal(s.renderAt(5)[5],15);a.equal(s.displayed[0],0);a.equal(s.renderAt(20)[10],15);a.equal(s.animationPending,false)});
+test('animation uses presented snapshot despite subsequent upload',()=>{const s=setup(new SceneScreen(16,2));s.apply(upload(1,b(0,1,1,0x70)));a.equal(s.renderAt(5)[5],15);s.apply(b(28));a.equal(s.renderAt(5)[5],7)});
+test('bad new presentation retains prior snapshot',()=>{const s=setup(new SceneScreen(16,2));s.apply(b(27,9,0));a.throws(()=>s.apply(b(28)));a.equal(s.renderAt(5)[5],15)});
+const head={type:'header',format:'faceclaw-screen-recording',version:1,glasses:'g2',width:640,height:480},enc=x=>Buffer.from(x).toString('base64'),msg=(id,x)=>({type:'msg',sid:240,id,lenses:1,payload:enc(x)}),ack=id=>({type:'lens-ack',id,lens:1}),rows=(...x)=>[head,...x,{type:'end'}].map(v=>JSON.stringify(v)).join('\n');
+const glyph={type:'stock-font',glyphs:[{cp:65,x:1,y:0,width:2,height:1,pixels:'nw=='},{cp:66,x:0,y:0,width:1,height:1,pixels:'cA=='}],advances:[[65,66,3],[66,0,1]]};
+const text=draw([3,0,0,0,0,0,15,2,65,66]);
+test('recorded stock glyphs and kerning exact pixels',()=>{const r=replayScene(rows(glyph,msg(1,text),ack(1),msg(2,b(28)),ack(2)));a.equal(r.complete,true);a.deepEqual([...r.screens[1].displayed.slice(0,5)],[0,9,15,7,0])});
+test('font metadata may follow starting state',()=>{const state={type:'state',lenses:1,width:640,height:480,root:2,resources:[{id:2,data:enc(list([3,0,0,0,0,0,15,2,65,66]))}]};const r=replayScene(rows(state,glyph));a.equal(r.complete,true);a.equal(r.screens[1].displayed[3],7)});
+test('missing glyph data is partial not fabricated',()=>{const r=replayScene(rows(msg(1,text),ack(1)));a.equal(r.complete,false);a.match(r.issues[0].error,/missing recorded glyph/)});
+test('invalid UTF8 stock text rejected',()=>{const s=new SceneScreen(4,2);s.builtin=()=>null;a.throws(()=>s.apply(draw([3,0,0,0,0,0,15,1,255])))});
+test('stock glyph signed position clips',()=>{const s=new SceneScreen(4,2);s.builtin=()=>({image:{w:2,h:1,pixels:b(9,15)},x:0,y:0,advance:2});s.apply(draw([3,0,255,255,0,0,15,1,65]));a.equal(s.staged[0],15)});
+test('missing kerning explicitly rejected',()=>{const g={...glyph,advances:[[66,0,1]]};a.equal(replayScene(rows(g,msg(1,text),ack(1))).complete,false)});

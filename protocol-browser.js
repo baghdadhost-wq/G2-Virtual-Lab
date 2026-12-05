@@ -154,6 +154,7 @@ module.exports={ResourceScreen,image,literal,MAX_CACHE};
 'use strict';
 const {Screen}=require('./protocol.cjs');
 const {ResourceScreen,image,literal}=require('./resources.cjs');
+const {value}=require('./expression.cjs');
 const check=(ok,msg)=>{if(!ok)throw Error(msg)};
 const word=(b,i)=>{check(i+2<=b.length,'truncated word');return b[i]+256*b[i+1]};
 const signed=(b,i)=>{const n=word(b,i);return n>=32768?n-65536:n};
@@ -172,7 +173,7 @@ function glyph(data,offset){
 }
 function sequence(b,start=0){const count=word(b,start);check(count<=4096,'too many calls');let p=start+2;const calls=[];for(let i=0;i<count;i++){const n=word(b,p);p+=2;check(n>=2&&p+n<=b.length,'bad list call');calls.push(b.subarray(p,p+n));p+=n}check(p===b.length,'trailing sequence data');return calls}
 class SceneScreen extends ResourceScreen{
- constructor(w=640,h=480,budget,right=false){super(w,h,budget);this.right=right;this.root=SCREEN}
+ constructor(w=640,h=480,budget,right=false){super(w,h,budget);this.right=right;this.root=SCREEN;this.presented=null;this.builtin=null;this.animationPending=false}
  validateResource(d){if(d[0]===1){check(d.length>=193,'font header');for(let i=0;i<96;i++){const off=word(d,1+2*i);if(off)glyph(d,off)}}
  else if(d[0]===2)sequence(d,1);else image(d)}
  complete(id,map){const r=map.get(id);check(r&&r.next===r.data.length,'resource missing or incomplete: '+id);return r.data}
@@ -181,12 +182,14 @@ class SceneScreen extends ResourceScreen{
   check(b instanceof Uint8Array&&b.length>0,'invalid command');
   if(b[0]===29){this.surfaceCommand(b);return}
   if(b[0]===27){check(b.length===3,'root length');this.root=word(b,1);return}
-  if(b[0]===28){check(b.length===1,'unsupported present variant');if(this.root===SCREEN){this.displayed=this.staged.slice();return}const staged=plane(this.w,this.h,this.staged.slice()),out=plane(this.w,this.h),ctx=this.context(staged,new Map(this.resources));this.list(this.root,out,ctx,0,null);this.displayed=out.pixels;return}
+  if(b[0]===28){check(b.length===1,'unsupported present variant');const snap={root:this.root,screen:this.staged.slice(),map:new Map(this.resources)};const result=this.compose(snap,0);this.presented=snap;this.displayed=result.pixels;this.animationPending=result.pending;return}
   if(b[0]!==26){super.apply(b);return}
   const staged=plane(this.w,this.h,this.staged.slice()),map=new Map(this.resources),ctx=this.context(staged,map);
   this.run(sequence(b,1),staged,ctx,0,null);this.staged=staged.pixels;this.resources=map;
  }
- context(screen,map){return {screen,map,remaining:4096,stack:[]}}
+ compose(snap,elapsedMs){check(Number.isSafeInteger(elapsedMs)&&elapsedMs>=0&&elapsedMs<=3600000,'invalid animation time');if(snap.root===SCREEN)return {pixels:snap.screen.slice(),pending:false};const staged=plane(this.w,this.h,snap.screen.slice()),out=plane(this.w,this.h),ctx=this.context(staged,new Map(snap.map),elapsedMs);this.list(snap.root,out,ctx,0,null);return {pixels:out.pixels,pending:ctx.frame.animationPending}}
+ renderAt(elapsedMs){if(!this.presented)return this.displayed.slice();const r=this.compose(this.presented,elapsedMs);this.displayed=r.pixels;this.animationPending=r.pending;return r.pixels}
+ context(screen,map,elapsedMs=0){return {screen,map,remaining:4096,stack:[],frame:{elapsedMs,animationPending:false}}}
  list(id,target,ctx,shift,clip){check(ctx.stack.length<8&&!ctx.stack.includes(id),'list cycle or depth');const d=this.complete(id,ctx.map);check(d[0]===2,'not a display list');ctx.stack.push(id);try{this.run(sequence(d,1),target,ctx,shift,clip)}finally{ctx.stack.pop()}}
  run(calls,target,ctx,shift,clip){for(const c of calls){check(ctx.remaining-->0,'draw call budget');this.call(c,target,ctx,shift,clip)}}
  call(c,initial,ctx,shift,clip){
@@ -196,7 +199,7 @@ class SceneScreen extends ResourceScreen{
   if(flags&2){check(p<c.length,'depth missing');const raw=c[p++],depth=raw>=128?raw-256:raw;shift+=this.right?-Math.floor((depth+1)/2):Math.floor(depth/2)}
   if(flags&4){const x=signed(c,p)+shift,y=signed(c,p+2),w=word(c,p+4),h=word(c,p+6);p+=8;const next=[x,y,x+w,y+h];clip=clip?[Math.max(clip[0],next[0]),Math.max(clip[1],next[1]),Math.min(clip[2],next[2]),Math.min(clip[3],next[3])]:next}
   const put=(x,y,v)=>{if(x>=0&&y>=0&&x<target.w&&y<target.h&&(!clip||(x>=clip[0]&&y>=clip[1]&&x<clip[2]&&y<clip[3])))target.pixels[y*target.w+x]=v};
-  const coord=()=>{const v=literal(c,p);p=v.pos;return v.value};
+  const coord=()=>{const v=value(c,p,ctx.frame);p=v.pos;return v.value};
   const u8=()=>{check(p<c.length,'truncated byte');return c[p++]};
   const u16=()=>{const v=word(c,p);p+=2;return v};
   const done=()=>check(p===c.length,'trailing call bytes');
@@ -204,6 +207,7 @@ class SceneScreen extends ResourceScreen{
   if(op===9){const v=u8();done();check(v<=15,'invalid clear');for(let y=0;y<target.h;y++)for(let x=0;x<target.w;x++)put(x,y,v)}
   else if(op===1){check(shift===0&&!clip,'shifted/clipped bbox unsupported');const args=c.subarray(p),call=Uint8Array.from([1,0,...args]);const frame=new Uint8Array(5+call.length);frame.set([26,1,0,call.length&255,call.length>>8]);frame.set(call,5);const helper=new Screen(target.w,target.h);helper.staged=target.pixels;helper.apply(frame);target.pixels.set(helper.staged)}
   else if(op===4){const id=u16(),x=coord(),y=coord(),opts=u8();done();blit(image(this.complete(id,ctx.map)),x,y,opts)}
+  else if(op===3){let x=signed(c,p);const y=signed(c,p+2);p+=4;const opts=u8(),n=u8();check(p+n===c.length,'stock text length');const chars=Array.from(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(c.subarray(p)),s=>s.codePointAt(0));check(this.builtin,'stock glyph provider missing');for(let i=0;i<chars.length;i++){const cp=chars[i];if(cp>=1&&cp<=31){x+=cp-11;continue}let next=0;for(let j=i+1;j<chars.length;j++){if(chars[j]<1||chars[j]>31){next=chars[j];break}}const g=this.builtin(cp,next);check(g,'stock glyph missing');blit(g.image,x+g.x,y+g.y,opts);x+=g.advance}}
   else if(op===5){const id=u16();let x=coord();const y=coord(),opts=u8(),n=u8();check(p+n===c.length,'text length');const font=this.complete(id,ctx.map);check(font[0]===1&&font.length>=193,'not a font');for(let i=0;i<n;i++){const ch=u8();if(ch>=1&&ch<=31){x+=ch-11;continue}check(ch>=32&&ch<=127,'text outside font');const im=glyph(font,word(font,1+(ch-32)*2));blit(im,x,y,opts);x+=im.w}}
   else if(op===2){const id=u16(),x=coord(),y=coord(),w=u16(),h=u16(),dx=coord(),dy=coord();done();let src;if(id===SCREEN)src=ctx.screen;else if(id===CURRENT)src=target;else {const d=this.complete(id,ctx.map);check(!(d[0]&~4),'copy source not raw');src=image(d)}check(w>0&&h>0&&x>=0&&y>=0&&x+w<=src.w&&y+h<=src.h,'copy bounds');const snapshot=src.pixels.slice();for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)put(dx+xx+shift,dy+yy,snapshot[(y+yy)*src.w+x+xx])}
   else if(op===7){const id=u16();done();check(targetId===null,'list target override unsupported');this.list(id,target,ctx,shift,clip)}
@@ -315,19 +319,31 @@ function decode(s,max=153600){
  return b;
 }
 function unpack(b,w,h){need(b.length===Math.ceil(w/2)*h,'packed frame size');const p=new Uint8Array(w*h),stride=Math.ceil(w/2);for(let y=0;y<h;y++)for(let x=0;x<w;x++)p[y*w+x]=x&1?b[y*stride+(x>>1)]&15:b[y*stride+(x>>1)]>>4;return p}
-function baseline(e,side){
+function baseline(e,side,builtin){
  need(e.width===640&&e.height===480&&Number.isInteger(e.root)&&e.root>=0&&e.root<=65535,'invalid baseline');
- const s=new SceneScreen(640,480,undefined,side===2);
+ const s=new SceneScreen(640,480,undefined,side===2);s.builtin=builtin;
  const list=e.resources??[];need(Array.isArray(list)&&list.length<=4096,'baseline resources limit');
  for(const item of list){need(Number.isInteger(item.id)&&item.id>=0&&item.id<65534&&!s.resources.has(item.id),'invalid baseline resource ID');const data=decode(item.data,65536);need(data.length>0&&s.used()+data.length<=s.budget,'baseline cache budget');s.validateResource(data);s.resources.set(item.id,{data,next:data.length})}
  s.staged=e.screen===undefined?new Uint8Array(640*480):unpack(decode(e.screen),640,480);
  s.root=e.root;s.apply(Uint8Array.of(28));return s
+}
+function recordedFont(lines){
+ const glyphs=new Map(),advances=new Map();let used=0;
+ for(const line of lines){let e;try{e=JSON.parse(line)}catch{break}if(e.type!=='stock-font')continue;
+  for(const g of e.glyphs??[]){need(Number.isInteger(g.cp)&&g.cp>=0&&g.cp<=0x10ffff&&Number.isInteger(g.width)&&g.width>=0&&g.width<=255&&Number.isInteger(g.height)&&g.height>=0&&g.height<=255&&Number.isInteger(g.x)&&Math.abs(g.x)<=4096&&Number.isInteger(g.y)&&Math.abs(g.y)<=4096,'invalid recorded glyph');
+   const data=unpack(decode(g.pixels,32768),g.width,g.height);used+=data.length;need(used<=4*1024*1024&&glyphs.size<8192,'stock glyph budget');
+   glyphs.set(g.cp,{image:{w:g.width,h:g.height,pixels:data},x:g.x,y:g.y})
+  }
+  for(const a of e.advances??[]){need(Array.isArray(a)&&a.length===3&&a.every(Number.isInteger)&&a[0]>=0&&a[0]<=0x10ffff&&a[1]>=0&&a[1]<=0x10ffff&&Math.abs(a[2])<=4096&&advances.size<65536,'invalid advance');advances.set(a[0]+':'+a[1],a[2])}
+ }
+ return (cp,next)=>{const g=glyphs.get(cp),advance=advances.get(cp+':'+next);need(g&&advance!==undefined,'missing recorded glyph or kerning: '+cp+'/'+next);return {...g,advance}}
 }
 function replayScene(text){
  need(typeof text==='string'&&text.length<=LIMIT&&new TextEncoder().encode(text).length<=LIMIT,'recording size limit');
  const lines=text.trim().split(/\r?\n/);need(lines.length<=MAX_ROWS,'row limit');
  const h=JSON.parse(lines.shift());need(h&&h.type==='header'&&h.format==='faceclaw-screen-recording'&&h.version===1&&h.glasses==='g2'&&h.width===640&&h.height===480,'unsupported recording profile');
  const screens={1:new SceneScreen(),2:new SceneScreen(640,480,undefined,true)},messages=new Map(),issues=[],stats={applied:0,duplicates:0,nacks:0,wireBytes:0,frames:0,phoneComposites:0},seenState=new Set();
+ const builtin=recordedFont(lines);for(const s of Object.values(screens))s.builtin=builtin;
  let ended=false,stopped=false;
  const result=()=>({complete:ended&&!stopped&&!issues.length,screens,stats,issues});
  for(let i=0;i<lines.length;i++){
@@ -337,7 +353,7 @@ function replayScene(text){
    if(e.type==='state'){
     need([1,2,3].includes(e.lenses),'invalid state mask');
     for(const side of [1,2])if(e.lenses&side)need(!seenState.has(side)&&!messages.size,'late or repeated baseline');
-    const next={};for(const side of [1,2])if(e.lenses&side)next[side]=baseline(e,side);
+    const next={};for(const side of [1,2])if(e.lenses&side)next[side]=baseline(e,side,builtin);
     for(const side of [1,2])if(next[side]){screens[side]=next[side];seenState.add(side)}
    }else if(e.type==='msg'||e.type==='write'){
     if(e.wire!==undefined){need(Array.isArray(e.wire)&&e.wire.length<=65536,'invalid wire');for(const n of e.wire){need(Number.isSafeInteger(n)&&n>=0&&n<=65535,'invalid wire byte count');stats.wireBytes+=n}}
@@ -366,6 +382,35 @@ function replayScene(text){
  return result()
 }
 module.exports={replayScene,decode,unpack};
+
+},
+"./expression.cjs":function(module,exports,require){
+'use strict';
+// Independently authored integer subset of Faceclaw expression wire format.
+const {literal}=require('./resources.cjs');
+function need(x,m){if(!x)throw Error(m)}
+function lengthAt(b,p){need(p<b.length,'expression length missing');const f=b[p++],n=f<128?1:f<192?2:f<224?3:f<240?4:f===240?5:0;need(n&&p+n-1<=b.length,'invalid expression length');let v=n===5?0:f&((1<<(8-n))-1);for(let i=1;i<n;i++)v=v*256+b[p++];return {v,p}}
+function value(b,pos,frame){
+ if(b[pos]!==255)return literal(b,pos);
+ const l=lengthAt(b,pos+1),end=l.p+l.v;need(end<=b.length,'truncated expression');
+ if(l.v>1024)return {value:0,pos:end};
+ const s=[];let p=l.p,pending=false;
+ const push=v=>{need(s.length<32,'expression stack limit');s.push(v|0)};
+ const pop=()=>{need(s.length,'expression underflow');return s.pop()};
+ try{
+  while(p<end){const op=b[p++];if(op===1){const x=literal(b.subarray(0,end),p);p=x.pos;push(x.value)}
+   else if(op===3){need(s.length,'expression underflow');push(s.at(-1))}
+   else if(op===4)pop();
+   else if(op===5){const y=pop(),x=pop();push(y);push(x)}
+   else if(op===21)push(-pop());
+   else if(op===50){const max=pop();need(max>=0,'negative time bound');const t=Math.min(frame.elapsedMs,max);pending||=t<max;push(t)}
+   else if([16,17,18,19,20,22,23].includes(op)){const y=pop(),x=pop();let z;switch(op){case 16:z=x+y;break;case 17:z=x-y;break;case 18:z=Math.imul(x,y);break;case 19:need(y!==0,'division by zero');z=Math.trunc(x/y);break;case 20:need(y!==0,'division by zero');z=x%y;break;case 22:z=Math.min(x,y);break;case 23:z=Math.max(x,y)}push(z)}
+   else {const e=Error('unsupported expression opcode '+op);e.unsupported=true;throw e}
+  }
+  const v=pop();frame.animationPending||=pending;return {value:v,pos:end};
+ }catch(e){if(e.unsupported)throw e;return {value:0,pos:end}}
+}
+module.exports={value};
 
 }
 },cache={};function load(name){if(cache[name])return cache[name].exports;if(!modules[name])throw Error('unknown module '+name);const m={exports:{}};cache[name]=m;modules[name](m,m.exports,load);return m.exports}root.G2ProtocolLab={...load('./session.cjs'),...load('./scene-replay.cjs')};})(globalThis);

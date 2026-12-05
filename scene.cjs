@@ -1,6 +1,7 @@
 'use strict';
 const {Screen}=require('./protocol.cjs');
 const {ResourceScreen,image,literal}=require('./resources.cjs');
+const {value}=require('./expression.cjs');
 const check=(ok,msg)=>{if(!ok)throw Error(msg)};
 const word=(b,i)=>{check(i+2<=b.length,'truncated word');return b[i]+256*b[i+1]};
 const signed=(b,i)=>{const n=word(b,i);return n>=32768?n-65536:n};
@@ -19,7 +20,7 @@ function glyph(data,offset){
 }
 function sequence(b,start=0){const count=word(b,start);check(count<=4096,'too many calls');let p=start+2;const calls=[];for(let i=0;i<count;i++){const n=word(b,p);p+=2;check(n>=2&&p+n<=b.length,'bad list call');calls.push(b.subarray(p,p+n));p+=n}check(p===b.length,'trailing sequence data');return calls}
 class SceneScreen extends ResourceScreen{
- constructor(w=640,h=480,budget,right=false){super(w,h,budget);this.right=right;this.root=SCREEN}
+ constructor(w=640,h=480,budget,right=false){super(w,h,budget);this.right=right;this.root=SCREEN;this.presented=null;this.builtin=null;this.animationPending=false}
  validateResource(d){if(d[0]===1){check(d.length>=193,'font header');for(let i=0;i<96;i++){const off=word(d,1+2*i);if(off)glyph(d,off)}}
  else if(d[0]===2)sequence(d,1);else image(d)}
  complete(id,map){const r=map.get(id);check(r&&r.next===r.data.length,'resource missing or incomplete: '+id);return r.data}
@@ -28,12 +29,14 @@ class SceneScreen extends ResourceScreen{
   check(b instanceof Uint8Array&&b.length>0,'invalid command');
   if(b[0]===29){this.surfaceCommand(b);return}
   if(b[0]===27){check(b.length===3,'root length');this.root=word(b,1);return}
-  if(b[0]===28){check(b.length===1,'unsupported present variant');if(this.root===SCREEN){this.displayed=this.staged.slice();return}const staged=plane(this.w,this.h,this.staged.slice()),out=plane(this.w,this.h),ctx=this.context(staged,new Map(this.resources));this.list(this.root,out,ctx,0,null);this.displayed=out.pixels;return}
+  if(b[0]===28){check(b.length===1,'unsupported present variant');const snap={root:this.root,screen:this.staged.slice(),map:new Map(this.resources)};const result=this.compose(snap,0);this.presented=snap;this.displayed=result.pixels;this.animationPending=result.pending;return}
   if(b[0]!==26){super.apply(b);return}
   const staged=plane(this.w,this.h,this.staged.slice()),map=new Map(this.resources),ctx=this.context(staged,map);
   this.run(sequence(b,1),staged,ctx,0,null);this.staged=staged.pixels;this.resources=map;
  }
- context(screen,map){return {screen,map,remaining:4096,stack:[]}}
+ compose(snap,elapsedMs){check(Number.isSafeInteger(elapsedMs)&&elapsedMs>=0&&elapsedMs<=3600000,'invalid animation time');if(snap.root===SCREEN)return {pixels:snap.screen.slice(),pending:false};const staged=plane(this.w,this.h,snap.screen.slice()),out=plane(this.w,this.h),ctx=this.context(staged,new Map(snap.map),elapsedMs);this.list(snap.root,out,ctx,0,null);return {pixels:out.pixels,pending:ctx.frame.animationPending}}
+ renderAt(elapsedMs){if(!this.presented)return this.displayed.slice();const r=this.compose(this.presented,elapsedMs);this.displayed=r.pixels;this.animationPending=r.pending;return r.pixels}
+ context(screen,map,elapsedMs=0){return {screen,map,remaining:4096,stack:[],frame:{elapsedMs,animationPending:false}}}
  list(id,target,ctx,shift,clip){check(ctx.stack.length<8&&!ctx.stack.includes(id),'list cycle or depth');const d=this.complete(id,ctx.map);check(d[0]===2,'not a display list');ctx.stack.push(id);try{this.run(sequence(d,1),target,ctx,shift,clip)}finally{ctx.stack.pop()}}
  run(calls,target,ctx,shift,clip){for(const c of calls){check(ctx.remaining-->0,'draw call budget');this.call(c,target,ctx,shift,clip)}}
  call(c,initial,ctx,shift,clip){
@@ -43,7 +46,7 @@ class SceneScreen extends ResourceScreen{
   if(flags&2){check(p<c.length,'depth missing');const raw=c[p++],depth=raw>=128?raw-256:raw;shift+=this.right?-Math.floor((depth+1)/2):Math.floor(depth/2)}
   if(flags&4){const x=signed(c,p)+shift,y=signed(c,p+2),w=word(c,p+4),h=word(c,p+6);p+=8;const next=[x,y,x+w,y+h];clip=clip?[Math.max(clip[0],next[0]),Math.max(clip[1],next[1]),Math.min(clip[2],next[2]),Math.min(clip[3],next[3])]:next}
   const put=(x,y,v)=>{if(x>=0&&y>=0&&x<target.w&&y<target.h&&(!clip||(x>=clip[0]&&y>=clip[1]&&x<clip[2]&&y<clip[3])))target.pixels[y*target.w+x]=v};
-  const coord=()=>{const v=literal(c,p);p=v.pos;return v.value};
+  const coord=()=>{const v=value(c,p,ctx.frame);p=v.pos;return v.value};
   const u8=()=>{check(p<c.length,'truncated byte');return c[p++]};
   const u16=()=>{const v=word(c,p);p+=2;return v};
   const done=()=>check(p===c.length,'trailing call bytes');
@@ -51,6 +54,7 @@ class SceneScreen extends ResourceScreen{
   if(op===9){const v=u8();done();check(v<=15,'invalid clear');for(let y=0;y<target.h;y++)for(let x=0;x<target.w;x++)put(x,y,v)}
   else if(op===1){check(shift===0&&!clip,'shifted/clipped bbox unsupported');const args=c.subarray(p),call=Uint8Array.from([1,0,...args]);const frame=new Uint8Array(5+call.length);frame.set([26,1,0,call.length&255,call.length>>8]);frame.set(call,5);const helper=new Screen(target.w,target.h);helper.staged=target.pixels;helper.apply(frame);target.pixels.set(helper.staged)}
   else if(op===4){const id=u16(),x=coord(),y=coord(),opts=u8();done();blit(image(this.complete(id,ctx.map)),x,y,opts)}
+  else if(op===3){let x=signed(c,p);const y=signed(c,p+2);p+=4;const opts=u8(),n=u8();check(p+n===c.length,'stock text length');const chars=Array.from(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(c.subarray(p)),s=>s.codePointAt(0));check(this.builtin,'stock glyph provider missing');for(let i=0;i<chars.length;i++){const cp=chars[i];if(cp>=1&&cp<=31){x+=cp-11;continue}let next=0;for(let j=i+1;j<chars.length;j++){if(chars[j]<1||chars[j]>31){next=chars[j];break}}const g=this.builtin(cp,next);check(g,'stock glyph missing');blit(g.image,x+g.x,y+g.y,opts);x+=g.advance}}
   else if(op===5){const id=u16();let x=coord();const y=coord(),opts=u8(),n=u8();check(p+n===c.length,'text length');const font=this.complete(id,ctx.map);check(font[0]===1&&font.length>=193,'not a font');for(let i=0;i<n;i++){const ch=u8();if(ch>=1&&ch<=31){x+=ch-11;continue}check(ch>=32&&ch<=127,'text outside font');const im=glyph(font,word(font,1+(ch-32)*2));blit(im,x,y,opts);x+=im.w}}
   else if(op===2){const id=u16(),x=coord(),y=coord(),w=u16(),h=u16(),dx=coord(),dy=coord();done();let src;if(id===SCREEN)src=ctx.screen;else if(id===CURRENT)src=target;else {const d=this.complete(id,ctx.map);check(!(d[0]&~4),'copy source not raw');src=image(d)}check(w>0&&h>0&&x>=0&&y>=0&&x+w<=src.w&&y+h<=src.h,'copy bounds');const snapshot=src.pixels.slice();for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)put(dx+xx+shift,dy+yy,snapshot[(y+yy)*src.w+x+xx])}
   else if(op===7){const id=u16();done();check(targetId===null,'list target override unsupported');this.list(id,target,ctx,shift,clip)}

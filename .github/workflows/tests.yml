@@ -11,9 +11,16 @@ jobs:
         with:
           node-version: '22'
       - run: node test.cjs
-      - run: node --test protocol.test.cjs advanced.test.cjs scene.test.cjs session.test.cjs browser-protocol.test.cjs scene-replay.test.cjs browser-replay.test.cjs
+      - run: node --test protocol.test.cjs advanced.test.cjs scene.test.cjs session.test.cjs browser-protocol.test.cjs scene-replay.test.cjs browser-replay.test.cjs animation.test.cjs
       - run: node build-browser.cjs --check
       - run: node --check protocol.cjs
       - run: node --check core.js
       - name: Check standalone bundle and browser script syntax
         run: node check-browser.cjs
+      - name: Compare selected synthetic pixels with pinned upstream reference
+        run: |
+          git init "$RUNNER_TEMP/faceclaw-reference"
+          git -C "$RUNNER_TEMP/faceclaw-reference" remote add origin https://github.com/jimrandomh/faceclaw.git
+          git -C "$RUNNER_TEMP/faceclaw-reference" fetch --depth 1 origin 9d8d25092fed24c700c5b55da09f3251a8a2090e
+          git -C "$RUNNER_TEMP/faceclaw-reference" checkout --detach FETCH_HEAD
+          FACECLAW_REFERENCE="$RUNNER_TEMP/faceclaw-reference/tools/screen-recording-visualizer/emulator.js" node --test reference-pixels.test.cjs
