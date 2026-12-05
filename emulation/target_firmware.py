@@ -101,21 +101,24 @@ def startup_runtime(startup,meta):
     require(startup.count(length)==1 and startup.count("    e.StartAll()\n")==1,"unexpected memory/start anchor")
     code=startup.replace(length,length.replace("3829832",str(meta["bytes"])))
     code=code.replace("try:\n","try:\n    from System import Console\n    phase='setup'\n    Console.WriteLine('G2_TARGET_PHASE setup');Console.Out.Flush()\n",1)
-    # Verify mapped bytes in Renode itself, before starting original ARM code.
-    check=(
-        "    phase='mapped-hash'\n    Console.WriteLine('G2_TARGET_PHASE mapped-hash');Console.Out.Flush()\n"
-        "    from System.IO import File\n"
-        f"    mapped_main=m.SystemBus.ReadBytes({BASE},{meta['bytes']},True)\n"
-        f"    if len(mapped_main)!={meta['bytes']}:raise ValueError('mapped main extent mismatch')\n"
-        "    mapped_bytes=len(mapped_main)\n"
-        "    File.WriteAllBytes('/work-output/mapped-main.bin',mapped_main)\n"
-        "    del mapped_main\n"
-        "    phase='guest-execution'\n    Console.WriteLine('G2_TARGET_PHASE guest-execution');Console.Out.Flush()\n"
-    )
+    # Preserve the exact original startup before the hold. Large host reads
+    # before execution may disturb the runtime; verify mapped contents after
+    # the guest stops, with CPU state unchanged and strict write guards.
+    check="    phase='guest-execution'\n    Console.WriteLine('G2_TARGET_PHASE guest-execution');Console.Out.Flush()\n"
     code=code.replace("    e.StartAll()\n",check+"    e.StartAll()\n")
     return code+(
       "    phase='paused-evidence'\n    Console.WriteLine('G2_TARGET_PHASE paused-evidence');Console.Out.Flush()\n"
       "    cpu=m['sysbus.cpu'];bus=m.SystemBus\n"
+      "    from System.IO import File\n"
+      "    pc_before=int(cpu.PC.RawValue);instructions_before=int(cpu.ExecutedInstructions)\n"
+      "    if not m.IsPaused:raise ValueError('guest is not paused')\n"
+      "    phase='mapped-hash'\n    Console.WriteLine('G2_TARGET_PHASE mapped-hash');Console.Out.Flush()\n"
+      f"    mapped_main=bus.ReadBytes({BASE},{meta['bytes']},True)\n"
+      f"    if len(mapped_main)!={meta['bytes']}:raise ValueError('mapped main extent mismatch')\n"
+      "    mapped_bytes=len(mapped_main)\n"
+      "    File.WriteAllBytes('/work-output/mapped-main.bin',mapped_main)\n"
+      "    del mapped_main\n"
+      "    if not m.IsPaused or pc_before!=int(cpu.PC.RawValue) or instructions_before!=int(cpu.ExecutedInstructions):raise ValueError('mapped read changed stopped CPU')\n"
       f"    guard_names={GUARDS!r}\n"
       "    result=dict(mapped_bytes=mapped_bytes,held=bool(activation_hold.Held),paused=bool(m.IsPaused),"
       "pc=int(cpu.PC.RawValue),instructions=int(cpu.ExecutedInstructions),"
@@ -169,6 +172,7 @@ def execute(root,model,raw):
                 except (ValueError,AttributeError):pass
         stock.emit(stage="native-diagnostics",candidate_sha256=meta["sha256"],exit_code=code,phases=phases,error_types=error_types,record_count=sum(line.startswith(MARKER) for line in data.splitlines()),compile_error="Could not compile" in data,monitor_error="There was an error executing" in data)
         require(code==0,"native process failed")
+        require(digest((root/"main.bin").read_bytes())==meta["sha256"],"read-only input changed")
         mapped=root/'exports'/'mapped-main.bin'
         require(mapped.is_file() and mapped.resolve()==mapped and mapped.stat().st_size==meta['bytes'],'native mapped main export missing or wrong extent')
         return parse_result(data,meta,mapped.read_bytes())

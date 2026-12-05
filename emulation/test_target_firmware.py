@@ -38,6 +38,8 @@ class TargetTests(unittest.TestCase):
         self.assertNotIn("WriteDoubleWord",r)
         self.assertIn("G2_TARGET_PHASE mapped-hash",r)
         self.assertIn("G2_TARGET_PHASE paused-evidence",r)
+        self.assertLess(r.index("e.StartAll()"),r.index("bus.ReadBytes"))
+        self.assertIn("mapped read changed stopped CPU",r)
         compile(r,"<startup>","exec")
         with self.assertRaises(ValueError):t.startup_runtime("try:\n    pass\n",t.identity(self.raw()))
 if __name__=="__main__":unittest.main()
