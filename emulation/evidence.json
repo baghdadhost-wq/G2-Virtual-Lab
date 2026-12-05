@@ -112,5 +112,17 @@
     "sentinel": 0,
     "scope": "independent synthetic M55 GPIO input-bank diagnostic, not complete GPIO module or silicon fault behavior",
     "physical_device_verified": false
+  },
+  "stock_reserved_memory": {
+    "status": "passed",
+    "revision": "54851ed0b7a8ae7fd1fbf1dfbeab801f3691265a",
+    "run": 47525384665,
+    "job": 145690689986,
+    "host_tests": 14,
+    "control_checks": 30,
+    "strict_checks": 30,
+    "reserved_guard_zero": true,
+    "scope": "official stock v1 bootloader-to-frame with isolated 64 KiB reserved window guard; original timed v2 proof separate",
+    "physical_device_verified": false
   }
 }

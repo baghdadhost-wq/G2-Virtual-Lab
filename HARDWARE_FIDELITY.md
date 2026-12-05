@@ -25,3 +25,5 @@ The independent GPIO candidate now has a separate native negative diagnostic for
 Strict reserved-window native display passed for both exact /38 and /45 (47523899143; 11/11 checks each, zero reserved access, 165888 pixels each). This only qualifies the tested fallback scenario in the isolated diagnostic. GPIO negative diagnostic harness failure retained separately; no physical parity claim.
 
 GPIO diagnostics passed all four negative cases in actual Renode (47525046571); this verifies strict diagnostic rejection, not the silicon or full GPIO integration. A new stock v1 comparison extends the reserved-window diagnostic to official bootloader/main; exact inputs and original semantic gates remain, separate from prior timed v2 proof.
+
+Official stock v1 control and strict reserved-window bootloader-to-frame both passed 30/30 checks (47525384665), with explicit zero reserved accesses. Added isolated canonical RAM endpoint probe; no whole-board or physical claim.
