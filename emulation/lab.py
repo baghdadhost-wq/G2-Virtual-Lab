@@ -11,6 +11,11 @@ import subprocess
 import sys
 import tempfile
 
+if __package__:
+    from .board_audit import audit_checkout
+else:
+    from board_audit import audit_checkout
+
 ROOT = Path(__file__).resolve().parents[1]
 PINS = json.loads((ROOT / "emulation/pins.json").read_text())
 
@@ -51,6 +56,7 @@ def check_upstream(repo):
     dirty = subprocess.check_output(["git","-C",str(repo),"status","--porcelain","--untracked-files=no"],text=True).strip()
     require(not dirty, "Blackwall tracked files modified")
     verify_profile(json.loads((repo / PINS["blackwall"]["profile"]).read_text()))
+    audit_checkout(repo)
     return repo
 
 def synthetic_program():

@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Verify input validation and synthetic fixture
-        run: python3 -m unittest emulation.test_lab emulation.test_live_monitor -v
+        run: python3 -m unittest emulation.test_lab emulation.test_live_monitor emulation.test_board_audit -v
       - name: Check pinned Blackwall profile without vendor files
         run: |
           git init "$RUNNER_TEMP/blackwall"
@@ -17,6 +17,13 @@ jobs:
           git -C "$RUNNER_TEMP/blackwall" fetch --depth 1 origin f8f632ae0a8e6146dfbbe6279b440ac8c82ccefa
           git -C "$RUNNER_TEMP/blackwall" checkout --detach FETCH_HEAD
           python3 emulation/lab.py check-upstream "$RUNNER_TEMP/blackwall"
+          python3 emulation/board_audit.py "$RUNNER_TEMP/blackwall"
+          if python3 emulation/board_audit.py "$RUNNER_TEMP/blackwall" --require-shared-board; then
+            echo "Unexpected shared-board approval" >&2; exit 1
+          else
+            test "$?" -eq 2
+          fi
+          echo "Shared-board and physical parity: BLOCKED (inventory only)" >> "$GITHUB_STEP_SUMMARY"
       - name: Record explicit stock firmware blocker
         run: |
           set +e
