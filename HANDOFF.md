@@ -10,3 +10,5 @@ Faceclaw-Extended now lives in https://github.com/baghdadhost-wq/Faceclaw-Extend
 Lab v1.7 adds independent Arabic order fixtures and synthetic UTF-8 signature rendering via Session for both eyes; peer compiled RTL comparison enabled only when FACECLAW_RTL_MODULE supplied. Previous reciprocal fresh Kotlin comparison passed 6/6 in Extended run 47505575193. Inspect new CI. No actual font/physical proof.
 
 Added Arabic cluster-wrap contract (five cases, synthetic widths) for compiled peer textwrap module. Verify fresh peer CI before claiming success; local lab standalone mode skips peer module checks. Two-phone remote emulator deferred until core features complete, per user direction.
+
+H002 parallel contract: added five independent extended Arabic, Hebrew, Indic, supplementary-plane and variation selector cases to preserve original Unicode Mark semantics while removing ICU dependency from peer application. Peer execution pending; synthetic widths only. Existing peer pin retained until new peer results are reviewed.

@@ -52,6 +52,56 @@
         "abc",
         "def"
       ]
+    },
+    {
+      "id": "arabic-extended-mark",
+      "text": "بࣣت",
+      "width": 1,
+      "advance": 1,
+      "lines": [
+        "بࣣ",
+        "ت"
+      ]
+    },
+    {
+      "id": "hebrew-niqqud",
+      "text": "שָל",
+      "width": 1,
+      "advance": 1,
+      "lines": [
+        "שָ",
+        "ל"
+      ]
+    },
+    {
+      "id": "indic-spacing-mark",
+      "text": "काख",
+      "width": 1,
+      "advance": 1,
+      "lines": [
+        "का",
+        "ख"
+      ]
+    },
+    {
+      "id": "supplementary-mark",
+      "text": "A𝅥B",
+      "width": 1,
+      "advance": 1,
+      "lines": [
+        "A𝅥",
+        "B"
+      ]
+    },
+    {
+      "id": "variation-selector",
+      "text": "A󠄀B",
+      "width": 1,
+      "advance": 0,
+      "lines": [
+        "A󠄀",
+        "B"
+      ]
     }
   ]
 }
