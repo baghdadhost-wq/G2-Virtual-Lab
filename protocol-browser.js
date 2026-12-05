@@ -109,7 +109,7 @@ function image(data){
 }
 function literal(b,pos){need(pos<b.length,'coordinate missing');const f=b[pos++];let size=f<128?1:f<192?2:f<224?3:f<240?4:f===240?5:0;need(size&&pos+size-1<=b.length,'unsupported coordinate');let value=size===5?0:f&((1<<(8-size))-1);for(let i=1;i<size;i++)value=(value<<8)|b[pos++];const bits=[0,7,14,21,28,32][size];return {value:bits===32?value:(value<<(32-bits))>>(32-bits),pos}}
 class ResourceScreen extends Screen{
- constructor(w=640,h=480,budget=MAX_CACHE){super(w,h);need(Number.isInteger(budget)&&budget>0&&budget<=8*1024*1024,'cache budget');this.budget=budget;this.resources=new Map()}
+ constructor(w=640,h=480,budget=MAX_CACHE){super(w,h);need(Number.isInteger(budget)&&budget>0&&budget<=MAX_CACHE,'cache budget');this.budget=budget;this.resources=new Map()}
  used(map=this.resources){let n=0;for(const r of map.values())n+=r.data.length;return n}
  apply(b){
   need(b instanceof Uint8Array&&b.length>0,'invalid command');

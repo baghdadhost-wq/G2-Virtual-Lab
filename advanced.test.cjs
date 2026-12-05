@@ -31,3 +31,6 @@ test('replay stops at unsupported acknowledged command',()=>{const out=replay(ro
 test('replay baseline excluded and NACK ignored',()=>{const out=replay(rows({...msg(1,clear(9)),baseline:true},ack(1,1),msg(2,clear(7)),{...ack(2,1),nack:true},msg(3,present),ack(3,1)));a.equal(out.count,1);a.equal(out.screens[1].displayed[0],0)});
 test('truncated recording not complete',()=>a.equal(replay(rows({type:'end',truncated:true})).complete,false));
 test('wrong lens ACK rejected',()=>a.throws(()=>replay(rows(msg(1,clear(9),1),ack(1,2))),/mismatch/));
+
+// Faceclaw/45 reference budget: prevent oversized host resource configurations.
+test('resource budget cannot exceed the 320 KiB lab ceiling',()=>{const {MAX_CACHE}=require('./resources.cjs');a.equal(MAX_CACHE,320*1024);a.equal(new ResourceScreen().budget,MAX_CACHE);a.equal(new ResourceScreen(4,2,MAX_CACHE).budget,MAX_CACHE);a.throws(()=>new ResourceScreen(4,2,MAX_CACHE+1),/cache budget/);a.throws(()=>new ResourceScreen(4,2,8*1024*1024),/cache budget/)});

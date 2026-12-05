@@ -1,0 +1,2 @@
+# Coding agent instructions
+Read HARDWARE_FIDELITY.md, PLAN.md and HANDOFF.md. Preserve original evidence. Correct native board only from documented hardware evidence; never change board behavior to satisfy a candidate. All behavioral/synthetic results are non-qualifying for hardware. Do not flash or publish proprietary data. Run actual tests, retain exact SHA and results, record unknowns. New feature work belongs in firmware/companion; prioritize native board qualification.

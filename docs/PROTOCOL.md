@@ -34,3 +34,6 @@ Typed float32 expressions, conversions, interpolation, seven easing curves, fade
 
 ## v1.2 compressed sessions
 CompressedSession (Node only) uses the existing asynchronous persistent encoder, a separate CompressedReceiver per lens, and the shared deterministic session and SceneScreen. Single-flight serialization, epoch revalidation after encode, duplicate-delivery suppression, reset on ambiguous/NACK outcome or reconnect, and explicit resync preserve conservative state recovery. Fault injection includes dropped/corrupt/reversed fragments. Metrics count actual framed bytes once at sender and comparable uncompressed framed bytes, not physical RF airtime or forwarding. The browser remains uncompressed. No live GATT handshake, pipelined retransmission, native firmware bridge or physical hardware qualification. v1.1 complete upstream synthetic recording tests passed (47500161423). The history bound remains a laboratory constraint.
+
+## Hardware fidelity boundary
+The behavioral cache ceiling is now 320 KiB (Faceclaw/45 reference data capacity), not the old configurable 8 MiB ceiling. Smaller budgets remain useful for negative tests. This is not a measured allocator; native firmware executes its own allocation rules. See ../HARDWARE_FIDELITY.md.
