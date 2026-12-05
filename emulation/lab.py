@@ -77,6 +77,9 @@ def smoke():
     inspect_image()
     with tempfile.TemporaryDirectory(prefix="g2-synthetic-") as folder:
         p=Path(folder)
+        # Only original synthetic public fixtures are mounted here. Docker runs
+        # without DAC override, so allow traversal of this temporary directory.
+        p.chmod(0o755)
         (p/"program.bin").write_bytes(synthetic_program())
         for name in ("smoke.repl","smoke.resc"):
             (p/name).write_bytes((ROOT/"emulation"/name).read_bytes())
