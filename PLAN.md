@@ -12,3 +12,5 @@
 Never flash hardware from CI. No vendor images or secrets in the public repository. Simulated success is not hardware qualification.
 
 - [ ] Reciprocal cross-repository qualification: compare pinned peer committed fixtures and source constants in lab CI, freshly generated Kotlin fixtures and wire vectors in Extended CI. Verify runs, then update peer pins deliberately. Continue native/GATT emulation separately.
+
+- [ ] H004 evidence hardening: validate wrap contract in standalone mode and require exact-checkout compiled modules in fresh cross-check; await fresh pair CI before marking qualification.

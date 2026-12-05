@@ -8,6 +8,14 @@ const repo=fs.realpathSync(checkout);
 const actual=cp.execFileSync('git',['-C',repo,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
 need(actual===expected,'peer revision mismatch');
 need(Boolean(fixtures)===Boolean(wire),'fresh fixture and wire evidence must be supplied together');
+if(fixtures){
+ for(const key of ['FACECLAW_RTL_MODULE','FACECLAW_WRAP_MODULE']){
+  need(process.env[key],'fresh qualification requires '+key);
+  const file=fs.realpathSync(process.env[key]);
+  const relative=path.relative(repo,file);
+  need(relative&&!relative.startsWith('..'+path.sep)&&relative!=='..'&&!path.isAbsolute(relative)&&fs.statSync(file).isFile(),'compiled module must be inside the exact peer checkout: '+key);
+ }
+}
 const ref=path.join(repo,'tools/screen-recording-visualizer/emulator.js');
 const env={...process.env,FACECLAW_REFERENCE:ref,FACECLAW_PEER:repo,FACECLAW_FIXTURE_DIR:fixtures?fs.realpathSync(fixtures):path.join(repo,'tests/fixtures/screen-recording'),FACECLAW_WIRE_FIXTURE:wire?fs.realpathSync(wire):''};
 for(const file of ['opcodes.fcrec.jsonl','opcodes.expected.json','session.fcrec.jsonl'])need(fs.statSync(path.join(env.FACECLAW_FIXTURE_DIR,file)).size<=16*1024*1024,'fixture too large');

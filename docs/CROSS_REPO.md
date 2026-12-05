@@ -4,3 +4,5 @@ Arabic contract: `fixtures/arabic-order.json` contains eight independent expecte
 
 Wrap contract: ten independent synthetic width cases (including a cluster wider than one line and zero-advance marks). Extended CI supplies FACECLAW_WRAP_MODULE compiled from the peer. This tests cluster boundaries only, not native raster or contextual reshaping after a hard break. Two-phone remote emulator is intentionally deferred until core development is complete.
 The added cases cover non-Arabic and supplementary Unicode marks so the peer compatibility fix does not narrow wrapping to Arabic only.
+
+Fresh mode now fails if either compiled Arabic module is missing or outside the reviewed app checkout. Standalone mode validates fixture integrity even when peer execution is skipped.

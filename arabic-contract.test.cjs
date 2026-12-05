@@ -29,3 +29,29 @@ test('compiled Faceclaw wrap respects combining clusters',{skip:!process.env.FAC
   for(const line of c.lines)a.ok(!/^\p{M}/u.test(line),'detached mark '+c.id);
  }
 });
+
+// Validate the independent contract even without the companion app checkout.
+function validateWrapContract(contract) {
+ a.equal(contract.schema,'g2-lab-wrap-contract/1');
+ a.ok(Array.isArray(contract.cases)&&contract.cases.length>=10);
+ const ids=new Set(),marks=/^\p{M}$/u,normalized=s=>s.replace(/\s+/gu,'');
+ for(const c of contract.cases){
+  a.ok(typeof c.id==='string'&&c.id.length&&!ids.has(c.id),'duplicate or missing id');ids.add(c.id);
+  a.ok(typeof c.text==='string'&&c.text.length>0,c.id);
+  a.ok(Number.isSafeInteger(c.width)&&c.width>0,c.id);
+  a.ok(Number.isSafeInteger(c.advance)&&c.advance>=0,c.id);
+  a.ok(Array.isArray(c.lines)&&c.lines.length&&c.lines.every(l=>typeof l==='string'&&l.length),c.id);
+  a.equal(normalized(c.lines.join('')),normalized(c.text),c.id+' changed text');
+  for(const l of c.lines){
+   const chars=[...l];a.ok(!marks.test(chars[0]),c.id+' detached mark');
+   const width=chars.reduce((n,ch)=>n+(marks.test(ch)?c.advance:1),0);
+   if(width>c.width)a.ok(chars.slice(1).every(ch=>marks.test(ch)),c.id+' oversized multi-base line');
+  }
+ }
+}
+test('standalone wrap contract preserves text, clusters and width bounds',()=>{
+ const contract=require('./fixtures/arabic-wrap.json');validateWrapContract(contract);
+ for(const mutate of [c=>c.cases.push({...c.cases[0]}),c=>c.cases[0].lines=['ب','َب'],c=>c.cases[0].lines=['بَب'],c=>c.cases[0].lines=['بَ','ت']]){
+  const copy=JSON.parse(JSON.stringify(contract));mutate(copy);a.throws(()=>validateWrapContract(copy));
+ }
+});
