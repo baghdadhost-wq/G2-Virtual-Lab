@@ -1,0 +1,3 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+test('feature module browser integration',()=>{const c=vm.createContext({});vm.runInContext(fs.readFileSync('protocol-browser.js','utf8'),c);a.equal(vm.runInContext("const s=new G2ProtocolLab.Session({width:4,height:2});const f=new G2ProtocolLab.FeatureLab(s);f.blank(1,100);s.advance(100);f.status().lenses[1].blank",c),false)});
+test('feature console scripts and controls valid',()=>{const html=fs.readFileSync('feature-lab.html','utf8');for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)){new vm.Script(m[1]);for(const id of m[1].matchAll(/\$\('([^']+)'\)/g))a.ok(html.includes('id="'+id[1]+'"'))}});

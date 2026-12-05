@@ -39,5 +39,20 @@
     "scope": "main reset to stock fallback frame",
     "full_boot_verified": false,
     "physical_device_verified": false
+  },
+  "native_interchange": {
+    "status": "passed",
+    "run": 47500674262,
+    "job": 145613765570,
+    "pixels_compared": 165888,
+    "scene_equal": true,
+    "compressed_session_equal": true,
+    "commands": 19,
+    "logical_bytes": 7507,
+    "wire_bytes": 1746,
+    "uncompressed_wire_bytes": 8064,
+    "event_summary_verified": true,
+    "lens_identity": "unassigned",
+    "live_bridge": false
   }
 }
