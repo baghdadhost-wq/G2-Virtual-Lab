@@ -27,6 +27,10 @@ CASES={
  "imu32":("S05","verify_imu_raw_fifo.py","1982e408aab3b0657bd18ea7816748c9fd97ceaa",["--frame-bytes","32"]),
  "pmic-gpio":("S05","verify_pmic_gpio_storage.py","d9c9dc141f7963c64822431dedc5053d62d90868",[]),
  "uart2-rx":("S04","verify_uart2_receive.py","cf5ad761f47803144b624801e596011b7cef925d",[]),
+ "uart-timeout":("S04","verify_uart_rx_timeout.py","5d992fb12bd964d0a7a0830bbeb74f3bf64681d2",[]),
+ "pmic-interrupt":("S05","verify_pmic_interrupt_registers.py","8aa5be7eef1d94e99068a5e495829e81f43075ec",[]),
+ "watchdog-pending":("S06","verify_renode_watchdog.py","feffa94d1254cfadb90db5ee474c3841929a44d0",["--case","pending-mask-restart","--case","software-pending"]),
+ "watchdog-gate":("S02","verify_renode_watchdog.py","feffa94d1254cfadb90db5ee474c3841929a44d0",["--case","gate-disabled","--case","gate-brownout-only","--case","gate-watchdog","--case","gate-both"]),
  "watchdog-extended":("S06","verify_renode_watchdog.py","feffa94d1254cfadb90db5ee474c3841929a44d0",["--case","counter-only","--case","lfrc-div1k","--case","lfrc-div16k","--case","counter-wrap"]),
  "watchdog":("S06","verify_renode_watchdog.py","feffa94d1254cfadb90db5ee474c3841929a44d0",["--case","interrupt-delivery","--case","clock-off","--case","lfrc-div8","--case","restart"])
 }
@@ -37,6 +41,34 @@ SCOPES={
  "S05":"isolated synthetic IMU FIFO; not actual sensor data, bus integration or physical IRQ",
  "S06":"synthetic watchdog virtual timing and IRQ; no measured clock, battery or power consumption"
 }
+# Pinned current model permits explicit interrupt-enabled RX FIFO on
+# UART0 and UART2. The old UART0 test incorrectly rejects UART2.
+# Keep original negative tests for UART1/3, add a positive UART2
+# construction and reject both supported modules when interrupts are off.
+RX_MODEL_BLOB="aa501736daf0c7cf3271ab632f49fba25a83fed0"
+RX_GATE=b'if(receiveFifo && ((module!=0 && module!=2) || !interrupts))throw new System.ArgumentException("RX FIFO requires interrupt-enabled UART0 or UART2");'
+RX_OLD="""for module in (1,2,3):
+    try:BlackwallUartAdapter(m,True,module,receiveFifo=True)
+    except Exception:check('invalid-module-'+str(module),True)
+    else:raise Exception('RX profile accepted on wrong module')
+"""
+RX_NEW="""for module in (1,3):
+    try:BlackwallUartAdapter(m,True,module,receiveFifo=True)
+    except Exception:check('invalid-module-'+str(module),True)
+    else:raise Exception('RX profile accepted on wrong module')
+u2=BlackwallUartAdapter(m,True,2,receiveFifo=True)
+check('explicit-uart2-supported',u2.ReceiveFifo and u2.RxPending==0)
+for module in (0,2):
+    try:BlackwallUartAdapter(m,False,module,receiveFifo=True)
+    except Exception:check('interrupts-required-'+str(module),True)
+    else:raise Exception('RX accepted without interrupts')
+"""
+def reconcile_rx(source,model):
+    lab.require(board_audit.git_blob_sha(model)==RX_MODEL_BLOB and model.count(RX_GATE)==1,"exact RX capability source")
+    lab.require(source.count(RX_OLD)==1 and RX_NEW not in source,"exact outdated test anchor")
+    changed=source.replace(RX_OLD,RX_NEW,1)
+    lab.require(changed.replace(RX_NEW,RX_OLD,1)==source,"unrelated test changes")
+    return changed
 def adapt(source,case,clang,lld,image):
     changes=[]
     if case.startswith("reset-") or case.startswith("watchdog"):
@@ -68,7 +100,7 @@ def validate(case,r):
         return dict(checks=checks)
     if case.startswith("watchdog"):
         cases=r.get("cases")
-        expected={"interrupt-delivery","clock-off","lfrc-div8","restart"} if case=="watchdog" else {"counter-only","lfrc-div1k","lfrc-div16k","counter-wrap"}
+        expected=set(CASES[case][3][1::2])
         lab.require(isinstance(cases,dict) and set(cases)==expected and
                     all(v.get("passed") is True and all(v["observed"].get(k)==x for k,x in v["expected"].items()) for v in cases.values()) and r.get("hardware_validated") is False,"watchdog scope")
         return dict(cases=len(cases))
@@ -77,6 +109,8 @@ def validate(case,r):
     if case.startswith("imu"):
         lab.require(r.get("original_firmware_executed") is False and r.get("bus_integration") is False,"IMU scope")
         if case=="imu32":lab.require(r.get("frame_bytes")==32,"IMU frame extent")
+    if case=="uart-rx":
+        lab.require({"invalid-module-1","invalid-module-3","explicit-uart2-supported","interrupts-required-0","interrupts-required-2"}<=set(r["checks"]),"RX capability boundary tests missing")
     return dict(checks=count)
 def run(repo,case,clang,lld):
     repo=lab.check_upstream(repo);lab.inspect_image()
@@ -91,7 +125,10 @@ def run(repo,case,clang,lld):
             shutil.copytree(repo/name,local/name,ignore=shutil.ignore_patterns("__pycache__"))
         image=lab.PINS["renode"]["image"]
         path=local/"tools"/script
-        path.write_text(adapt(source.decode(),case,clang,lld,image))
+        runner=source.decode()
+        if case=="uart-rx":
+            runner=reconcile_rx(runner,(repo/"tools/renode-strict-mmio.cs").read_bytes())
+        path.write_text(adapt(runner,case,clang,lld,image))
         home=root/"home";home.mkdir()
         base=home/"Library/Application Support/Blackwall/simulator";base.mkdir(parents=True)
         output=base/"case"
@@ -114,7 +151,7 @@ def run(repo,case,clang,lld):
         report=output/"audit/report.json" if case.startswith("reset-") else output/"report.json"
         lab.require(report.is_file() and report.stat().st_size<=4*1024*1024,"missing component report")
         result=validate(case,json.loads(report.read_text()))
-        stock.emit(stage="parallel-component",lane=stage,case=case,status="passed",source_blob=blob,**result,scope={"pmic-gpio":"Isolated PMIC guest-written GPIO configuration, no pin voltage or IRQ wiring","uart2-rx":"Isolated UART2 clean-byte FIFO; not physical FPC or timing"}.get(case,SCOPES[stage]),stage_accepted=False,physical_device_verified=False)
+        stock.emit(stage="parallel-component",lane=stage,case=case,status="passed",source_blob=blob,**result,scope={"pmic-gpio":"Isolated PMIC guest-written GPIO configuration, no pin voltage or IRQ wiring","pmic-interrupt":"Isolated PMIC idle event/enable W1S/W1C banks, no physical IRQ wiring","uart2-rx":"Isolated UART2 clean-byte FIFO; not physical FPC or timing","uart-timeout":"Opt-in UART0 nominal virtual timeout; no physical baud or timing","watchdog-gate":"Synthetic watchdog request gating, not physical reset delivery"}.get(case,SCOPES[stage]),stage_accepted=False,physical_device_verified=False)
     return 0
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--blackwall",type=Path,required=True);p.add_argument("--case",choices=CASES,required=True);p.add_argument("--clang",type=Path,required=True);p.add_argument("--lld",type=Path,required=True);a=p.parse_args()

@@ -24,3 +24,16 @@ class ParallelStageTests(unittest.TestCase):
         self.assertEqual(p.validate("watchdog-extended",dict(passed=True,cases=expected,hardware_validated=False))["cases"],4)
         expected["counter-wrap"]["observed"]["count"]=0
         with self.assertRaises(ValueError):p.validate("watchdog-extended",dict(passed=True,cases=expected,hardware_validated=False))
+
+    def test_rx_capability_evidence(self):
+        good=dict(passed=True,assertion_count=5,checks=["invalid-module-1","invalid-module-3","explicit-uart2-supported","interrupts-required-0","interrupts-required-2"])
+        self.assertEqual(p.validate("uart-rx",good)["checks"],5)
+        good["checks"][2]="missing-uart2"
+        with self.assertRaises(ValueError):p.validate("uart-rx",good)
+        with self.assertRaises(ValueError):p.reconcile_rx(p.RX_OLD,b"not pinned")
+    def test_watchdog_gate(self):
+        names=p.CASES["watchdog-gate"][3][1::2]
+        cases={n:dict(passed=True,observed={"allowed":False},expected={"allowed":False}) for n in names}
+        self.assertEqual(p.validate("watchdog-gate",dict(passed=True,cases=cases,hardware_validated=False))["cases"],4)
+        cases.pop(names[0])
+        with self.assertRaises(ValueError):p.validate("watchdog-gate",dict(passed=True,cases=cases,hardware_validated=False))

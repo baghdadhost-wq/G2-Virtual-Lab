@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [uart-rx, uart2-rx, pmic-gpio, watchdog-extended]
+        case: [uart-rx, uart-timeout, pmic-interrupt, watchdog-pending, watchdog-gate]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 25
     steps:

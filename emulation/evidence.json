@@ -659,5 +659,34 @@
     },
     "stage_accepted": false,
     "physical_device_verified": false
+  },
+  "parallel_stage_expansion": {
+    "revision": "ff83d72090b64a4b806763bcf32f74f7869662ea",
+    "run": 47536293581,
+    "status": "partial",
+    "jobs": {
+      "uart2_rx": {
+        "job": 145724383500,
+        "conclusion": "success",
+        "checks": 23
+      },
+      "pmic_gpio": {
+        "job": 145724383296,
+        "conclusion": "success",
+        "checks": 162
+      },
+      "watchdog_extended": {
+        "job": 145724383630,
+        "conclusion": "success",
+        "cases": 4
+      },
+      "uart_rx": {
+        "job": 145724383552,
+        "conclusion": "failure",
+        "reason": "RX profile accepted on wrong module: outdated test expects UART2 rejection; exact pinned controller blob aa501736daf0c7cf3271ab632f49fba25a83fed0 permits explicit UART0 or UART2 when interrupts enabled"
+      }
+    },
+    "stage_accepted": false,
+    "physical_device_verified": false
   }
 }
