@@ -139,3 +139,6 @@ Actual 47534040560 at 5d9852f30157a9f2f0f102d1307dd78f7378d297: seven scoped suc
 
 ## Five component lanes passed; expand GPU, sensor, negative watchdog and recovery preparation
 47536740878 all five jobs succeeded: UART0 RX 34 (corrected test only), timeout 49, PMIC IRQ 83, watchdog pending 2 and reset gate 4. Added separate synthetic GPU ring state-only list lifecycle with strict completion/footer, atomic rejection, reset/IRQ; no guest/raster claim. Three public component lanes: threshold IOM transfer using exact frozen public stock model instead of unavailable private intermediate (no assertion changes), watchdog negative and isolated recovery power cycle. No physical qualification, production board/FW change or Even-G2 writes. CI pending.
+
+## Scoped GPU ring, IMU threshold and negative watchdog succeeded
+47537978192 / 47537978343: IMU threshold 27, negative watchdog 3, GPU ring 14 passed. Recovery power native suite passed marker 24 but wrapper expected 23; exact source count 4+3*5+1+2+2=24. Preserve failed workflow and retry with correct exact gate, no model/test body changes. Added independent native UART guest IRQ1/2/3 diagnostics on exact frozen stock public model and two IMU FIFO IOM transport endian variants. These are public synthetic probes; no physical parity, production integration or firmware changes. Even-G2 forbidden.

@@ -718,5 +718,36 @@
     "host_tests_per_job": 7,
     "stage_accepted": false,
     "physical_device_verified": false
+  },
+  "parallel_stage_fourth": {
+    "revision": "0ebe1a3046dfd4e3918c20ac1d45358fd84f2b94",
+    "run": 47537978192,
+    "gpu_run": 47537978343,
+    "status": "partial",
+    "jobs": {
+      "imu_threshold": {
+        "job": 145729609103,
+        "conclusion": "success",
+        "checks": 27
+      },
+      "watchdog_negative": {
+        "job": 145729609470,
+        "conclusion": "success",
+        "cases": 3
+      },
+      "gpu_ring": {
+        "job": 145729609442,
+        "conclusion": "success",
+        "checks": 14
+      },
+      "recovery_power": {
+        "job": 145729609388,
+        "conclusion": "failure",
+        "runner_passed": true,
+        "actual_checks": 24,
+        "reason": "Wrapper expected 23, source count 4+3*5+1+2+2=24"
+      }
+    },
+    "physical_device_verified": false
   }
 }

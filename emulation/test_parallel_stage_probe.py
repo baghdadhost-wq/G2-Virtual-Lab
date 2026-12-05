@@ -39,11 +39,20 @@ class ParallelStageTests(unittest.TestCase):
         with self.assertRaises(ValueError):p.validate("watchdog-gate",dict(passed=True,cases=cases,hardware_validated=False))
 
     def test_power_lifecycle(self):
-        self.assertEqual(p.validate("recovery-power",dict(passed=True,marker=["BLACKWALL_RECOVERY_POWER 23"]))["checks"],23)
-        with self.assertRaises(ValueError):p.validate("recovery-power",dict(passed=True,marker=["BLACKWALL_RECOVERY_POWER 22"]))
+        self.assertEqual(p.validate("recovery-power",dict(passed=True,marker=["BLACKWALL_RECOVERY_POWER 24"]))["checks"],24)
+        with self.assertRaises(ValueError):p.validate("recovery-power",dict(passed=True,marker=["BLACKWALL_RECOVERY_POWER 23"]))
     def test_threshold_negative_gate(self):
         checks=["stale-clear-preserves-new-event","pre-reset-clear-cannot-clear-new-event","valid-status-after-rejections"]
         row=dict(passed=True,count=3,checks=checks,physical_gpio_connected=False,original_arm_executed=False)
         self.assertEqual(p.validate("imu-threshold",row)["checks"],3)
         row["checks"][0]="wrong"
         with self.assertRaises(ValueError):p.validate("imu-threshold",row)
+
+    def test_native_uart_guest(self):
+        expected=dict(words=[2,0x21,0x1234,33],tx=[90],entries=2,exceptions=2,active=33,irq=False,assertions=2)
+        self.assertEqual(p.validate("uart-cpu2",dict(passed=True,expected=expected,observed=expected))["guest_irq_entries"],2)
+        with self.assertRaises(ValueError):p.validate("uart-cpu3",dict(passed=True,expected=expected,observed=expected))
+    def test_transport_endian(self):
+        row=dict(passed=True,count=2,checks=["one","two"],real_iom_backend=True,original_firmware_executed=False,big_endian=True)
+        self.assertTrue(p.validate("imu-transport-be",row)["big_endian"])
+        with self.assertRaises(ValueError):p.validate("imu-transport-le",row)
