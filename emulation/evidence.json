@@ -592,5 +592,19 @@
     "reserved_guard_zero": true,
     "trustzone_permissions_verified": false,
     "physical_device_verified": false
+  },
+  "stock_nor_origin": {
+    "status": "passed",
+    "revision": "9419fd7af2373d275a5105e3a0745d2ea65d34da",
+    "run": 47533405134,
+    "job": 145715423661,
+    "first_checks": 30,
+    "second_checks": 30,
+    "restored_fifo_words": 15480,
+    "restored_fifo_bytes": 61920,
+    "restored_non_erased_bytes": 3978,
+    "restored_non_erased_guest_read_verified": true,
+    "application_data_consumption_verified": false,
+    "physical_device_verified": false
   }
 }
