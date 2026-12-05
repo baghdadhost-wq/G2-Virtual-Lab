@@ -14,3 +14,5 @@ Never flash hardware from CI. No vendor images or secrets in the public reposito
 - [ ] Reciprocal cross-repository qualification: compare pinned peer committed fixtures and source constants in lab CI, freshly generated Kotlin fixtures and wire vectors in Extended CI. Verify runs, then update peer pins deliberately. Continue native/GATT emulation separately.
 
 - [ ] H004 evidence hardening: validate wrap contract in standalone mode and require exact-checkout compiled modules in fresh cross-check; await fresh pair CI before marking qualification.
+
+- [ ] H007: independent bounded virtual ACK window and per-lane failure/rebuild model added; verify CI and compare actual companion session policy before integration.

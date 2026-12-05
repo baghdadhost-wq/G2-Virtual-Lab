@@ -6,3 +6,5 @@ Wrap contract: ten independent synthetic width cases (including a cluster wider 
 The added cases cover non-Arabic and supplementary Unicode marks so the peer compatibility fix does not narrow wrapping to Arabic only.
 
 Fresh mode now fails if either compiled Arabic module is missing or outside the reviewed app checkout. Standalone mode validates fixture integrity even when peer execution is skipped.
+
+H007 ACK ledger uses the existing parser for a primary ACK plus up to three preceding successes. Four outstanding records per lens is a conservative chosen simulation bound, not a claim about the actual G2 firmware window. Existing Session unchanged.
