@@ -1,4 +1,4 @@
-# G2 Virtual Lab v0.6
+# G2 Virtual Lab v0.7
 
 Independent behavioral simulator for a future Faceclaw extension. No vendor firmware, FFS code or hardware control is included. A limited Faceclaw packet codec and per-lens pixel simulator are available in protocol.cjs (Node only). Browser preview is approximate; ACK, delay, battery and brightness are synthetic. The model deliberately allows stale frames after disconnect to expose recovery issues. It is not a test of physical power switching, optics, Arabic glyph fidelity or firmware safety.
 
@@ -23,3 +23,6 @@ Open [protocol-lab.html](protocol-lab.html) beside `protocol-browser.js`, or ser
 
 ## Firmware emulator qualification (v0.6)
 See [emulation/README.md](emulation/README.md). Pinned Blackwall/Renode profile, Python validation, and original synthetic Cortex-M55 CPU smoke workflow. Actual stock/custom firmware boot requires matching private inputs and is not claimed.
+
+## Official stock boot attempt (v0.7)
+Pinned public vendor stock 2.4 CDN source, hash checks and ephemeral ARM64 Blackwall normal-scenario workflow. See [emulation/README.md](emulation/README.md) and Actions for actual results. No proprietary artifacts published.

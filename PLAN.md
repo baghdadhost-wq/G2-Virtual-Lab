@@ -3,7 +3,7 @@
 - [x] Pin Faceclaw revision; document first wire subset, lens targeting, compression limits and ACK structure.
 - [ ] Extend independent protocol adapter and pixel-level reference tests (uncompressed and compressed transport, clear/RLE/PRESENT and image cache implemented; static cached fonts/surfaces/root lists implemented; animations, wider drawing coverage and upstream trace comparison pending). Distinguish simulated results from hardware evidence.
 - [ ] Simulate GATT/session transport (deterministic record-level session, per-lens epochs, ACKs, reconnect and browser view implemented; actual GATT handshake, persistent compression integration, pipelining and upstream comparisons pending).
-- [ ] Qualify pinned stock/custom firmware in Renode with Blackwall/g2emu (profile pins, preflight and synthetic Cortex-M55 CI added; stock/custom boot blocked pending lawful matching inputs). Verify real boot/resource bounds separately.
+- [ ] Qualify pinned stock/custom firmware in Renode with Blackwall/g2emu (profile pins, preflight and synthetic Cortex-M55 CI added; official stock source pinned; automated download and bounded stock normal boot attempt added; check CI evidence; custom boot pending). Verify real boot/resource bounds separately.
 - [ ] Run integration and fault injection CI. Record supported/unsupported operations and reports.
 - [ ] Design FFS-inspired features from behavioral requirements; no copied FFS implementation.
 - [ ] Develop separate Faceclaw extension branches; preserve upstream functions, use feature flags, test rollback.

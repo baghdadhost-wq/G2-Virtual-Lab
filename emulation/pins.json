@@ -26,6 +26,12 @@
       "address": 4423680,
       "sp": 537393920,
       "reset": 6274623
+    },
+    "bundle": {
+      "url": "https://cdn.evenreal.co/firmware/a0d486afe862a9121657477b98667c95.bin",
+      "sha256": "363198f8d543a5c1181d8a213e9077285cb865700a1885c8dc7c1b9324fd0e05",
+      "max_bytes": 33554432,
+      "source": "https://github.com/hmmhmmhm/blackwall/blob/f8f632ae0a8e6146dfbbe6279b440ac8c82ccefa/docs/getting-started/restore-after-cleanup.md"
     }
   },
   "faceclaw38": {
