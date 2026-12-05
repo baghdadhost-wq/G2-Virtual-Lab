@@ -1,0 +1,37 @@
+name: Exact app-required firmware qualification
+on:
+  push:
+    branches: [main]
+    paths: ['emulation/target-firmware.json','emulation/target_firmware.py','emulation/test_target_firmware.py','.github/workflows/target-firmware.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  target:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test strict candidate qualification
+        run: python3 -m unittest emulation.test_target_firmware -v
+      - name: Fetch immutable reviewed inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          checkout() {
+            git init "$RUNNER_TEMP/$1"
+            git -C "$RUNNER_TEMP/$1" remote add origin "https://github.com/$2.git"
+            git -C "$RUNNER_TEMP/$1" fetch --depth 1 origin "$3"
+            git -C "$RUNNER_TEMP/$1" checkout --detach FETCH_HEAD
+            test "$(git -C "$RUNNER_TEMP/$1" rev-parse HEAD)" = "$3"
+          }
+          checkout blackwall hmmhmmhm/blackwall f8f632ae0a8e6146dfbbe6279b440ac8c82ccefa
+          checkout g2flash38 jimrandomh/g2flash 845f665e0dfdcfd06b7d3a294388de6f17a5bd59
+          checkout g2flash45 jimrandomh/g2flash f6fdd42389563af9954c4e5321cdeaa02d9ff286
+          checkout app baghdadhost-wq/Faceclaw-Extended 35821573380445408b1bd51b4cb47ddf9a6a0ae5
+      - name: Pull pinned ARM64 Renode
+        run: docker pull --platform linux/arm64 ghcr.io/hmmhmmhm/blackwall-renode@sha256:4f5f20c390e8c0d2b6336cdb708023cd2110e98ebaed9ae59f995bc057cbc0f8
+      - name: Reconstruct exact Faceclaw 45 and compare native startup
+        run: sudo -H env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root PYTHONDONTWRITEBYTECODE=1 python3 emulation/target_firmware.py --blackwall "$RUNNER_TEMP/blackwall" --g2flash38 "$RUNNER_TEMP/g2flash38" --g2flash45 "$RUNNER_TEMP/g2flash45" --app "$RUNNER_TEMP/app"

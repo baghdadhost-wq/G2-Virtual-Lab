@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "required_revision": 45,
+  "app_repository": "baghdadhost-wq/Faceclaw-Extended",
+  "app_revision": "35821573380445408b1bd51b4cb47ddf9a6a0ae5",
+  "g2flash_revision": "f6fdd42389563af9954c4e5321cdeaa02d9ff286",
+  "base_bundle_sha256": "187ccf2bcc5c17a212106e8a376745511e8289c4232b634a7ea94b9bf25a0979",
+  "output_bundle_sha256": "69da9e2b9ffdfd2d8f29359b7bab58ecd01b686942be067a3539a186af7a6b6d",
+  "baseline_profile": "faceclaw38-main-reset",
+  "load_address": 4423680,
+  "capacity": 3932160,
+  "hold_pc": 5375086,
+  "stack": 537393920,
+  "scope": "Exact app-required upstream firmware candidate; no user feature patch yet. Native main-reset-to-activation-hold qualification only."
+}
