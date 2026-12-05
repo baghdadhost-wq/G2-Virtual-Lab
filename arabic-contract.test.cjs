@@ -55,3 +55,24 @@ test('standalone wrap contract preserves text, clusters and width bounds',()=>{
   const copy=JSON.parse(JSON.stringify(contract));mutate(copy);a.throws(()=>validateWrapContract(copy));
  }
 });
+
+test('compiled teleprompter preserves visual spans and logical word positions',{skip:!process.env.FACECLAW_TELEPROMPTER_MODULE},()=>{
+ const {layoutScript}=require(path.resolve(process.env.FACECLAW_TELEPROMPTER_MODULE));
+ const {tokenizeScript}=require(path.join(path.dirname(process.env.FACECLAW_TELEPROMPTER_MODULE),'script-tracker.js'));
+ const contract=require('./fixtures/teleprompter-layout.json');
+ a.equal(contract.schema,'g2-teleprompter-layout/1');
+ const font={measureText:t=>[...t].reduce((n,ch)=>n+(/\p{M}/u.test(ch)?0:1),0)};
+ for(const v of contract.cases){
+  const actual=layoutScript(tokenizeScript(v.input),font,v.width);
+  a.deepEqual(actual.lines.map(l=>l.spans),v.lines,v.id);
+  a.deepEqual(actual.wordLines,v.wordLines,v.id);
+ }
+});
+test('teleprompter contract has bounded visual spans and stable token identities',()=>{
+ const contract=require('./fixtures/teleprompter-layout.json');
+ a.equal(new Set(contract.cases.map(v=>v.id)).size,6);
+ for(const v of contract.cases)for(const row of v.lines){
+  let end=0;
+  for(const s of row){a.ok(s.x>=end&&s.x+s.width<=v.width,v.id);a.ok(s.tokenIndex>=0&&s.tokenIndex<v.input.split(/\s+/).length,v.id);end=s.x+s.width}
+ }
+});

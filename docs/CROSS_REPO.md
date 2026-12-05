@@ -12,3 +12,5 @@ H007 ACK ledger uses the existing parser for a primary ACK plus up to three prec
 Extended Arabic and Hebrew marks are included; this guards codepoint order and joining, not mark positioning in real glyph rasters.
 
 H007: new companion-policy reference separate from conservative independent virtual window: message ID zero, logical required lens bitmask, positive CRC/length checks, NACK retry state, write/ACK progress deadline, private message admission. Standalone tests added; fresh cross-check now requires Kotlin-generated policy outcomes in existing cross-wire artifact. Relay ingress/address and ordered replay are not modeled by this limited reference. No live BLE or physical capabilities.
+
+H006: independent teleprompter contract (six synthetic layout cases: RTL mixed numbers, hard wrap contextual forms, attached marks, paragraph direction and logical word indices). Fresh peer check requires compiled script-layout within the same checkout. Standalone bounds test; no physical glyph proof. Existing committed peer mode skips fresh layout comparison.

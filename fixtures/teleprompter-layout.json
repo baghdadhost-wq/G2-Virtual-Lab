@@ -1,0 +1,167 @@
+{
+  "schema": "g2-teleprompter-layout/1",
+  "scope": "Synthetic unit advances; visual spans and original word index, not native font raster",
+  "cases": [
+    {
+      "id": "rtl-two-words",
+      "input": "اب جد",
+      "width": 7,
+      "lines": [
+        [
+          {
+            "tokenIndex": 1,
+            "x": 2,
+            "width": 2,
+            "text": "ﺪﺟ"
+          },
+          {
+            "tokenIndex": 0,
+            "x": 5,
+            "width": 2,
+            "text": "ﺏﺍ"
+          }
+        ]
+      ],
+      "wordLines": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "rtl-mixed-digits",
+      "input": "اب 123 جد",
+      "width": 10,
+      "lines": [
+        [
+          {
+            "tokenIndex": 2,
+            "x": 1,
+            "width": 2,
+            "text": "ﺪﺟ"
+          },
+          {
+            "tokenIndex": 1,
+            "x": 4,
+            "width": 3,
+            "text": "123"
+          },
+          {
+            "tokenIndex": 0,
+            "x": 8,
+            "width": 2,
+            "text": "ﺏﺍ"
+          }
+        ]
+      ],
+      "wordLines": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "contextual-hard-wrap",
+      "input": "بببب",
+      "width": 2,
+      "lines": [
+        [
+          {
+            "tokenIndex": 0,
+            "x": 0,
+            "width": 2,
+            "text": "ﺐﺑ"
+          }
+        ],
+        [
+          {
+            "tokenIndex": 0,
+            "x": 0,
+            "width": 2,
+            "text": "ﺐﺑ"
+          }
+        ]
+      ],
+      "wordLines": [
+        0
+      ]
+    },
+    {
+      "id": "marks-stay-attached",
+      "input": "بَبَت",
+      "width": 2,
+      "lines": [
+        [
+          {
+            "tokenIndex": 0,
+            "x": 0,
+            "width": 2,
+            "text": "ﺐَﺑَ"
+          }
+        ],
+        [
+          {
+            "tokenIndex": 0,
+            "x": 1,
+            "width": 1,
+            "text": "ﺕ"
+          }
+        ]
+      ],
+      "wordLines": [
+        0
+      ]
+    },
+    {
+      "id": "ltr-mixed",
+      "input": "hi اب",
+      "width": 8,
+      "lines": [
+        [
+          {
+            "tokenIndex": 0,
+            "x": 0,
+            "width": 2,
+            "text": "hi"
+          },
+          {
+            "tokenIndex": 1,
+            "x": 3,
+            "width": 2,
+            "text": "ﺏﺍ"
+          }
+        ]
+      ],
+      "wordLines": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "rtl-paragraph-continues",
+      "input": "اب abc.",
+      "width": 4,
+      "lines": [
+        [
+          {
+            "tokenIndex": 0,
+            "x": 2,
+            "width": 2,
+            "text": "ﺏﺍ"
+          }
+        ],
+        [
+          {
+            "tokenIndex": 1,
+            "x": 0,
+            "width": 4,
+            "text": ".abc"
+          }
+        ]
+      ],
+      "wordLines": [
+        0,
+        1
+      ]
+    }
+  ]
+}

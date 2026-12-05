@@ -9,7 +9,9 @@ const actual=cp.execFileSync('git',['-C',repo,'rev-parse','HEAD'],{encoding:'utf
 need(actual===expected,'peer revision mismatch');
 need(Boolean(fixtures)===Boolean(wire),'fresh fixture and wire evidence must be supplied together');
 if(fixtures){
- for(const key of ['FACECLAW_RTL_MODULE','FACECLAW_WRAP_MODULE']){
+ const compiled=path.dirname(fs.realpathSync(process.env.FACECLAW_RTL_MODULE));
+ process.env.FACECLAW_TELEPROMPTER_MODULE=path.join(compiled,'../apps/teleprompter/script-layout.js');
+ for(const key of ['FACECLAW_RTL_MODULE','FACECLAW_WRAP_MODULE','FACECLAW_TELEPROMPTER_MODULE']){
   need(process.env[key],'fresh qualification requires '+key);
   const file=fs.realpathSync(process.env[key]);
   const relative=path.relative(repo,file);

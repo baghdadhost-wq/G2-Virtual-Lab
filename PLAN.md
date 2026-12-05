@@ -20,3 +20,5 @@ Never flash hardware from CI. No vendor images or secrets in the public reposito
 - [ ] H006: six additional mark ordering cases; verify compiled peer and inspect actual font coverage before claiming readable Arabic.
 
 - [ ] H007 companion-policy differential contract: standalone tests and fresh Kotlin ACK outcome comparisons; actual relay ingress/ordered recovery still separate.
+
+- [ ] Teleprompter contextual line and logical token position comparison, fresh peer CI required.
