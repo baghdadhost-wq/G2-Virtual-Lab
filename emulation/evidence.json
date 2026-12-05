@@ -456,5 +456,36 @@
     "guards": 0,
     "guest_mmio_verified": false,
     "physical_device_verified": false
+  },
+  "guest_hardware": {
+    "status": "passed",
+    "revision": "869e3c97f0897598a9115ba6d51e5ea1cb2dc98d",
+    "run": 47530893185,
+    "nor": {
+      "job": 145707610200,
+      "guest_phases": 6,
+      "committed_bytes": 7,
+      "guest_status_read": 64,
+      "elf_sha256": "3b83967507443f22617573112547931d7a934729a6da1d2fa486b57adecc69a2",
+      "retained_after_controller_reset": true
+    },
+    "systick": {
+      "job": 145707610516,
+      "ticks": [
+        5,
+        10,
+        15,
+        20
+      ],
+      "rates_mips": [
+        10,
+        167
+      ],
+      "virtual_interval_us": 5000,
+      "elf_sha256": "14a88881400d7b3a93d91a64952ff014745f90067fa6a4be521b04322c029fa0"
+    },
+    "host_tests_per_job": 3,
+    "physical_device_verified": false,
+    "original_firmware_verified": false
   }
 }

@@ -2,7 +2,7 @@ name: Parallel guest MSPI and SysTick diagnostics
 on:
   push:
     branches: [main]
-    paths: ['emulation/guest_hardware_probe.py','emulation/guest_nor_fixture.c','emulation/systick_fixture.c','emulation/test_guest_hardware_probe.py','.github/workflows/guest-hardware.yml']
+    paths: ['emulation/guest_hardware_probe.py','emulation/guest_nor_fixture.c','emulation/guest_nor_erase_fixture.c','emulation/systick_fixture.c','emulation/test_guest_hardware_probe.py','.github/workflows/guest-hardware.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [nor, systick]
+        case: [nor, systick, nor-cancel, nor-erase, systick-switch]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 18
     steps:
