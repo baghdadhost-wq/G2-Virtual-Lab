@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Verify input validation and synthetic fixture
-        run: python3 -m unittest emulation.test_lab -v
+        run: python3 -m unittest emulation.test_lab emulation.test_live_monitor -v
       - name: Check pinned Blackwall profile without vendor files
         run: |
           git init "$RUNNER_TEMP/blackwall"
@@ -33,3 +33,6 @@ jobs:
         run: docker pull --platform linux/arm64 ghcr.io/hmmhmmhm/blackwall-renode@sha256:4f5f20c390e8c0d2b6336cdb708023cd2110e98ebaed9ae59f995bc057cbc0f8
       - name: Execute synthetic ARM Thumb program and verify SRAM and fault registers
         run: python3 emulation/lab.py smoke
+
+      - name: Execute dependent interactive synthetic M55 round trips
+        run: python3 emulation/live_monitor.py
