@@ -29,3 +29,5 @@ GPIO diagnostics passed all four negative cases in actual Renode (47525046571); 
 Official stock v1 control and strict reserved-window bootloader-to-frame both passed 30/30 checks (47525384665), with explicit zero reserved accesses. Added isolated canonical RAM endpoint probe; no whole-board or physical claim.
 
 S01 canonical RAM endpoints passed native synthetic diagnostic (47525902778). MRAM direct-store protection is now a separate reproduction of the pinned upstream isolated model, not a change to the full board. Exact physical MRAM capacity, ROM, persistence, NOR geometry and timing remain open.
+
+Isolated MRAM protection passed six pinned tests (47526189273). Added frozen NOR storage component qualification; it deliberately excludes physical geometry and controller timing or fresh-process retention. No full-board change.

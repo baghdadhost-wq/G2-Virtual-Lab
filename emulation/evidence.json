@@ -139,5 +139,22 @@
     "reference_ram_bytes": 3932160,
     "scope": "isolated synthetic M55 endpoint loads/stores, no physical/alias/timing claim",
     "physical_device_verified": false
+  },
+  "mram_protection": {
+    "status": "passed",
+    "revision": "2e64fdb7d7e482458f344227b2c27aed793ea7bc",
+    "run": 47526189273,
+    "job": 145693155281,
+    "host_tests": 2,
+    "cases": 6,
+    "fixture_bytes": 4194304,
+    "changed_bytes": 0,
+    "rom_calls": 0,
+    "programmed_bytes": 0,
+    "cfsr": 0,
+    "hfsr": 0,
+    "after_sha256": "8c7631389970cde5de2c18211fd7b0e8f0618c6ea0221542f518ce4336149203",
+    "scope": "isolated pinned Blackwall protected MRAM synthetic direct stores, not full board or physical protection",
+    "physical_device_verified": false
   }
 }
