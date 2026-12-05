@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [uart-cpu1, uart-cpu2, uart-cpu3]
+        case: [uart-cpu-tx1, uart-cpu-tx2, uart-cpu-tx3]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 25
     steps:

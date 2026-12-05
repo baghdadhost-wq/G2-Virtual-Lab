@@ -36,6 +36,9 @@ CASES={
  "uart-cpu1":("S04","verify_uart1_irq_cpu.py","4f12835a80a939101823022a3759fceee945669c",["--module","1"]),
  "uart-cpu2":("S04","verify_uart1_irq_cpu.py","4f12835a80a939101823022a3759fceee945669c",["--module","2"]),
  "uart-cpu3":("S04","verify_uart1_irq_cpu.py","4f12835a80a939101823022a3759fceee945669c",["--module","3"]),
+ "uart-cpu-tx1":("S04","verify_uart1_irq_cpu.py","4f12835a80a939101823022a3759fceee945669c",["--module","1"]),
+ "uart-cpu-tx2":("S04","verify_uart1_irq_cpu.py","4f12835a80a939101823022a3759fceee945669c",["--module","2"]),
+ "uart-cpu-tx3":("S04","verify_uart1_irq_cpu.py","4f12835a80a939101823022a3759fceee945669c",["--module","3"]),
  "imu-threshold":("S05","verify_imu_fifo_threshold.py","844acc5cdecd21bf73ece24dd789caa14d0a4917",[]),
  "watchdog-negative":("S06","verify_renode_watchdog.py","feffa94d1254cfadb90db5ee474c3841929a44d0",["--case","unsupported-xtal","--case","partial-access","--case","invalid-restart"]),
  "recovery-power":("S07","verify_recovery_power_cycle.py","4b3a48e0f958f142e5b84eb16503761c61fd6595",[]),
@@ -138,6 +141,26 @@ EmulationManager.Instance.CurrentEmulation.RunFor(TimeInterval.FromMicroseconds(
 Console.WriteLine('G2_UART_STATE '+json.dumps(dict(phase='after',state=irq_snapshot())))
 Console.WriteLine('G2_UART_EXEC '+json.dumps(dict(before=before,after=int(cpu.ExecutedInstructions),pc=int(cpu.PC.RawValue),cfsr=int(bus.ReadDoubleWord(0xe000ed28)),hfsr=int(bus.ReadDoubleWord(0xe000ed2c)),guards=int(g.AccessCount),paused=bool(m.IsPaused))))
 Console.Out.Flush()"""
+# Frozen stock UART1/2/3 explicitly disable the enable-time TX quirk.
+# The historical guest waits for that suppressed event before transmitting.
+# Separate TX-only diagnostic: two actual bytes, two completion IRQs.
+# Keep the old failing cases and never enable the quirk in the board.
+UART_TX_OLD="""    R(0x4003a038)=0x20;
+    __asm__ volatile("cpsie i":::"memory");
+    while(result[0]!=1) {}
+    R(0x4003a038)=1; R(0x4003a000)='Z';"""
+UART_TX_NEW="""    R(0x4003a038)=1;
+    __asm__ volatile("cpsie i":::"memory");
+    R(0x4003a000)='Y';
+    while(result[0]!=1) {}
+    R(0x4003a000)='Z';"""
+def uart_tx_runner(source,board,module):
+    import re
+    lab.require(board_audit.git_blob_sha(board)=="394476165341baccf02f896eaee9720ba4af722f","exact stock board")
+    block=re.search(r"(?m)^uart"+str(module)+r"_adapter: [^\n]+\n(?:[ \t]+[^\n]*\n)*",board.decode())
+    lab.require(block is not None and "txInterruptQuirks: false" in block.group(),"frozen no-quirk UART profile")
+    source=replace_exact(source,UART_TX_OLD,UART_TX_NEW)
+    return replace_exact(source,"words=[2,0x21,0x1234,31+module],tx=[90]","words=[2,1,0x1234,31+module],tx=[89,90]")
 def uart_execution(log):
     rows=[json.loads(s.split("G2_UART_EXEC ",1)[1]) for s in log.splitlines() if s.startswith("G2_UART_EXEC ")]
     lab.require(len(rows)==1,"native UART execution witness")
@@ -162,9 +185,10 @@ def validate(case,r):
         return dict(checks=24)
     if case.startswith("uart-cpu"):
         module=int(case[-1])
-        expected=dict(words=[2,0x21,0x1234,31+module],tx=[90],entries=2,exceptions=2,active=31+module,irq=False,assertions=2)
+        tx_only=case.startswith("uart-cpu-tx")
+        expected=dict(words=[2,1 if tx_only else 0x21,0x1234,31+module],tx=[89,90] if tx_only else [90],entries=2,exceptions=2,active=31+module,irq=False,assertions=2)
         lab.require(r.get("expected")==expected and r.get("observed")==expected,"native guest IRQ evidence")
-        return dict(module=module,guest_irq_entries=2,exception_entries=2,active_vector=31+module,tx_bytes=1)
+        return dict(module=module,guest_irq_entries=2,exception_entries=2,active_vector=31+module,tx_bytes=len(expected["tx"]))
     if case.startswith("imu-transport"):
         count=r.get("count")
         lab.require(type(count) is int and count>0 and len(r.get("checks",[]))==count and r.get("real_iom_backend") is True and r.get("original_firmware_executed") is False and r.get("big_endian") is (case=="imu-transport-be"),"IOM transport evidence")
@@ -232,6 +256,7 @@ def run(repo,case,clang,lld):
                 board=(repo/"models/stock24/board.repl").read_bytes()
                 lab.require(board_audit.git_blob_sha(board)=="394476165341baccf02f896eaee9720ba4af722f","exact stock board")
                 (target/"board.repl").write_bytes(board)
+                if case.startswith("uart-cpu-tx"):runner=uart_tx_runner(runner,board,int(case[-1]))
         path.write_text(adapt(runner,case,clang,lld,image))
         home=root/"home";home.mkdir()
         base=home/"Library/Application Support/Blackwall/simulator";base.mkdir(parents=True)

@@ -64,3 +64,10 @@ class ParallelStageTests(unittest.TestCase):
         for change in (dict(after=0),dict(cfsr=1),dict(guards=1),dict(paused=False)):
             with self.assertRaises(ValueError):p.uart_execution("G2_UART_EXEC "+json.dumps(dict(row,**change)))
         with self.assertRaises(ValueError):p.uart_execution("")
+
+    def test_tx_only_native_uart(self):
+        for module in (1,2,3):
+            expected=dict(words=[2,1,0x1234,31+module],tx=[89,90],entries=2,exceptions=2,active=31+module,irq=False,assertions=2)
+            self.assertEqual(p.validate("uart-cpu-tx"+str(module),dict(passed=True,expected=expected,observed=expected))["tx_bytes"],2)
+            with self.assertRaises(ValueError):p.validate("uart-cpu"+str(module),dict(passed=True,expected=expected,observed=expected))
+            with self.assertRaises(ValueError):p.uart_tx_runner(p.UART_TX_OLD,b"not pinned",module)
