@@ -1,0 +1,32 @@
+name: GPU ring lifecycle diagnostic
+on:
+  push:
+    branches: [main]
+    paths: ['emulation/gpu_ring_lifecycle.py','emulation/gpu_ring_lifecycle.cs','emulation/test_gpu_ring_lifecycle.py','.github/workflows/gpu-ring-lifecycle.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guest:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check acquisition and sanitization tests
+        run: python3 -m unittest emulation.test_gpu_ring_lifecycle -v
+      - name: Fetch pinned public emulator source
+        run: |
+          git init "$RUNNER_TEMP/blackwall-stock-src"
+          git -C "$RUNNER_TEMP/blackwall-stock-src" remote add origin https://github.com/hmmhmmhm/blackwall.git
+          git -C "$RUNNER_TEMP/blackwall-stock-src" fetch --depth 1 origin f8f632ae0a8e6146dfbbe6279b440ac8c82ccefa
+          git -C "$RUNNER_TEMP/blackwall-stock-src" checkout --detach FETCH_HEAD
+          python3 emulation/lab.py check-upstream "$RUNNER_TEMP/blackwall-stock-src"
+      - name: Pull pinned ARM64 Renode
+        run: docker pull --platform linux/arm64 ghcr.io/hmmhmmhm/blackwall-renode@sha256:4f5f20c390e8c0d2b6336cdb708023cd2110e98ebaed9ae59f995bc057cbc0f8
+      - name: Execute independent synthetic guest diagnostic
+        run: |
+          # Root owns the isolated temp directory for upstream's cap-drop ALL Docker mounts.
+          # Do not pass GitHub token, environment secrets, or upload any artifacts.
+          sudo -H env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root PYTHONDONTWRITEBYTECODE=1 python3 emulation/gpu_ring_lifecycle.py --blackwall "$RUNNER_TEMP/blackwall-stock-src"

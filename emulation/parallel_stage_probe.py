@@ -31,6 +31,9 @@ CASES={
  "pmic-interrupt":("S05","verify_pmic_interrupt_registers.py","8aa5be7eef1d94e99068a5e495829e81f43075ec",[]),
  "watchdog-pending":("S06","verify_renode_watchdog.py","feffa94d1254cfadb90db5ee474c3841929a44d0",["--case","pending-mask-restart","--case","software-pending"]),
  "watchdog-gate":("S02","verify_renode_watchdog.py","feffa94d1254cfadb90db5ee474c3841929a44d0",["--case","gate-disabled","--case","gate-brownout-only","--case","gate-watchdog","--case","gate-both"]),
+ "imu-threshold":("S05","verify_imu_fifo_threshold.py","844acc5cdecd21bf73ece24dd789caa14d0a4917",[]),
+ "watchdog-negative":("S06","verify_renode_watchdog.py","feffa94d1254cfadb90db5ee474c3841929a44d0",["--case","unsupported-xtal","--case","partial-access","--case","invalid-restart"]),
+ "recovery-power":("S07","verify_recovery_power_cycle.py","4b3a48e0f958f142e5b84eb16503761c61fd6595",[]),
  "watchdog-extended":("S06","verify_renode_watchdog.py","feffa94d1254cfadb90db5ee474c3841929a44d0",["--case","counter-only","--case","lfrc-div1k","--case","lfrc-div16k","--case","counter-wrap"]),
  "watchdog":("S06","verify_renode_watchdog.py","feffa94d1254cfadb90db5ee474c3841929a44d0",["--case","interrupt-delivery","--case","clock-off","--case","lfrc-div8","--case","restart"])
 }
@@ -39,7 +42,8 @@ SCOPES={
  "S03":"isolated GPU packing and texture functional policies; no physical panel or live guest",
  "S04":"isolated UART transport only; not BLE ATT, FPC electrical signaling or actual inter-temple runtime",
  "S05":"isolated synthetic IMU FIFO; not actual sensor data, bus integration or physical IRQ",
- "S06":"synthetic watchdog virtual timing and IRQ; no measured clock, battery or power consumption"
+ "S06":"synthetic watchdog virtual timing and IRQ; no measured clock, battery or power consumption",
+ "S07":"Isolated peripheral power-cycle policy, not firmware update, recovery or physical power loss"
 }
 # Pinned current model permits explicit interrupt-enabled RX FIFO on
 # UART0 and UART2. The old UART0 test incorrectly rejects UART2.
@@ -82,8 +86,35 @@ def adapt(source,case,clang,lld,image):
         lab.require(source.count(old)==1,"public runner adaptation anchor")
         source=source.replace(old,new,1)
     return source
+# The public threshold suite historically composed a private earlier model.
+# The exact frozen stock source already contains the three constituent
+# classes. Rebase only the input-selection code, not the test body.
+THRESHOLD_OLD="""model=(S/'mspi0-rx-main-01/stock24/strict.cs').read_text()
+for name in ['renode-imu-raw-fifo.cs','renode-imu-fifo-threshold.cs','renode-imu-fifo-transport.cs']:
+ p=ROOT/'tools'/name
+ if p.exists():model+='\\n'+p.read_text()
+"""
+THRESHOLD_NEW="""model=(ROOT/'models/stock24/strict.cs').read_text()
+"""
+def threshold_runner(source,model):
+    try:from . import nor_window_probe as nw
+    except ImportError:import nor_window_probe as nw
+    lab.require(board_audit.git_blob_sha(model)=="2c1483e9c153d6266a4308ac1a8fe271c9210221","frozen stock model identity")
+    lab.require(all(model.count(("class "+name+" ").encode())==1 or model.count(("class "+name+" :").encode())==1 for name in ("BlackwallImuRawFifo","BlackwallImuFifoThreshold","BlackwallImuFifoTransport")),"threshold class inventory")
+    lab.require(source.count(THRESHOLD_OLD)==1,"threshold input anchor")
+    changed=source.replace(THRESHOLD_OLD,THRESHOLD_NEW,1)
+    lab.require(changed.replace(THRESHOLD_NEW,THRESHOLD_OLD,1)==source,"threshold test changed")
+    return changed
 def validate(case,r):
     lab.require(r.get("passed") is True,"component suite did not pass")
+    if case=="recovery-power":
+        lab.require(r.get("marker")==["BLACKWALL_RECOVERY_POWER 23"],"power lifecycle exact assertion count")
+        return dict(checks=23)
+    if case=="imu-threshold":
+        count=r.get("count")
+        lab.require(type(count) is int and count>0 and len(r.get("checks",[]))==count and r.get("physical_gpio_connected") is False and r.get("original_arm_executed") is False,"threshold scope")
+        lab.require({"stale-clear-preserves-new-event","pre-reset-clear-cannot-clear-new-event","valid-status-after-rejections"}<=set(r["checks"]),"threshold negative evidence")
+        return dict(checks=count)
     if case.startswith("reset-"):
         aware=case=="reset-aware"
         checks=r.get("checks")
@@ -128,6 +159,11 @@ def run(repo,case,clang,lld):
         runner=source.decode()
         if case=="uart-rx":
             runner=reconcile_rx(runner,(repo/"tools/renode-strict-mmio.cs").read_bytes())
+        if case=="imu-threshold":
+            model=(repo/"models/stock24/strict.cs").read_bytes()
+            runner=threshold_runner(runner,model)
+            target=local/"models/stock24";target.mkdir(parents=True)
+            (target/"strict.cs").write_bytes(model)
         path.write_text(adapt(runner,case,clang,lld,image))
         home=root/"home";home.mkdir()
         base=home/"Library/Application Support/Blackwall/simulator";base.mkdir(parents=True)
@@ -135,7 +171,8 @@ def run(repo,case,clang,lld):
         extra=list(args)
         if case.startswith("watchdog"):extra+=["--image",image]
         env=dict(os.environ,HOME=str(home),PYTHONDONTWRITEBYTECODE="1")
-        process=subprocess.run([sys.executable,str(path),str(output),*extra],cwd=local,env=env,capture_output=True,timeout=900)
+        input_args=[str(base),str(output)] if case=="imu-threshold" else [str(output)]
+        process=subprocess.run([sys.executable,str(path),*input_args,*extra],cwd=local,env=env,capture_output=True,timeout=900)
         # These selected suites use only synthetic public inputs.
         print(process.stdout.decode(errors="replace")[-12000:])
         if process.returncode:
@@ -151,7 +188,7 @@ def run(repo,case,clang,lld):
         report=output/"audit/report.json" if case.startswith("reset-") else output/"report.json"
         lab.require(report.is_file() and report.stat().st_size<=4*1024*1024,"missing component report")
         result=validate(case,json.loads(report.read_text()))
-        stock.emit(stage="parallel-component",lane=stage,case=case,status="passed",source_blob=blob,**result,scope={"pmic-gpio":"Isolated PMIC guest-written GPIO configuration, no pin voltage or IRQ wiring","pmic-interrupt":"Isolated PMIC idle event/enable W1S/W1C banks, no physical IRQ wiring","uart2-rx":"Isolated UART2 clean-byte FIFO; not physical FPC or timing","uart-timeout":"Opt-in UART0 nominal virtual timeout; no physical baud or timing","watchdog-gate":"Synthetic watchdog request gating, not physical reset delivery"}.get(case,SCOPES[stage]),stage_accepted=False,physical_device_verified=False)
+        stock.emit(stage="parallel-component",lane=stage,case=case,status="passed",source_blob=blob,**result,scope={"imu-threshold":"Frozen public stock component, synthetic IOM status transfer and stale threshold acknowledgments, no physical GPIO","pmic-gpio":"Isolated PMIC guest-written GPIO configuration, no pin voltage or IRQ wiring","pmic-interrupt":"Isolated PMIC idle event/enable W1S/W1C banks, no physical IRQ wiring","uart2-rx":"Isolated UART2 clean-byte FIFO; not physical FPC or timing","uart-timeout":"Opt-in UART0 nominal virtual timeout; no physical baud or timing","watchdog-gate":"Synthetic watchdog request gating, not physical reset delivery"}.get(case,SCOPES[stage]),stage_accepted=False,physical_device_verified=False)
     return 0
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--blackwall",type=Path,required=True);p.add_argument("--case",choices=CASES,required=True);p.add_argument("--clang",type=Path,required=True);p.add_argument("--lld",type=Path,required=True);a=p.parse_args()

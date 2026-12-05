@@ -688,5 +688,35 @@
     },
     "stage_accepted": false,
     "physical_device_verified": false
+  },
+  "parallel_stage_next": {
+    "revision": "78da8bc97a9fd5bfe8321ad417f23f76969db11d",
+    "run": 47536740878,
+    "status": "passed",
+    "jobs": {
+      "watchdog_pending": {
+        "job": 145725753017,
+        "cases": 2
+      },
+      "uart_timeout": {
+        "job": 145725753290,
+        "checks": 49
+      },
+      "watchdog_gate": {
+        "job": 145725753345,
+        "cases": 4
+      },
+      "uart_rx": {
+        "job": 145725753350,
+        "checks": 34
+      },
+      "pmic_interrupt": {
+        "job": 145725753568,
+        "checks": 83
+      }
+    },
+    "host_tests_per_job": 7,
+    "stage_accepted": false,
+    "physical_device_verified": false
   }
 }

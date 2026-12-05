@@ -2,7 +2,7 @@ import unittest
 from emulation import parallel_stage_probe as p
 class ParallelStageTests(unittest.TestCase):
     def test_all_lanes(self):
-        self.assertEqual({x[0] for x in p.CASES.values()},{"S02","S03","S04","S05","S06"})
+        self.assertEqual({x[0] for x in p.CASES.values()},{"S02","S03","S04","S05","S06","S07"})
     def test_no_silent_success(self):
         for case in p.CASES:
             with self.assertRaises(ValueError):p.validate(case,{"passed":False})
@@ -37,3 +37,13 @@ class ParallelStageTests(unittest.TestCase):
         self.assertEqual(p.validate("watchdog-gate",dict(passed=True,cases=cases,hardware_validated=False))["cases"],4)
         cases.pop(names[0])
         with self.assertRaises(ValueError):p.validate("watchdog-gate",dict(passed=True,cases=cases,hardware_validated=False))
+
+    def test_power_lifecycle(self):
+        self.assertEqual(p.validate("recovery-power",dict(passed=True,marker=["BLACKWALL_RECOVERY_POWER 23"]))["checks"],23)
+        with self.assertRaises(ValueError):p.validate("recovery-power",dict(passed=True,marker=["BLACKWALL_RECOVERY_POWER 22"]))
+    def test_threshold_negative_gate(self):
+        checks=["stale-clear-preserves-new-event","pre-reset-clear-cannot-clear-new-event","valid-status-after-rejections"]
+        row=dict(passed=True,count=3,checks=checks,physical_gpio_connected=False,original_arm_executed=False)
+        self.assertEqual(p.validate("imu-threshold",row)["checks"],3)
+        row["checks"][0]="wrong"
+        with self.assertRaises(ValueError):p.validate("imu-threshold",row)
