@@ -258,13 +258,13 @@ def run(blackwall,old,new,app,mode='startup'):
             stage="display-profile-audit"
             display=display_profile_audit(model,reference,candidate)
             stock.emit(stage=stage,status="inventory-only" if display["all_anchors_equal"] else "blocked",**display)
-            if mode=="display":
+            if mode in ("display","strict-display"):
                 stage="target-native-display"
                 try:
                     from . import target_display
                 except ImportError:
                     import target_display
-                return target_display.qualify(root,model,reference,candidate)
+                return target_display.qualify(root,model,reference,candidate,strict_memory=mode=="strict-display")
             if mode=="strict-memory":
                 stage="reserved-memory-diagnostic"
                 try:
@@ -295,7 +295,7 @@ def main():
     parser=argparse.ArgumentParser()
     for name in ("blackwall","g2flash38","g2flash45","app"):
         parser.add_argument("--"+name,required=True,type=Path)
-    parser.add_argument('--mode',choices=['startup','display','strict-memory'],default='startup')
+    parser.add_argument('--mode',choices=['startup','display','strict-memory','strict-display'],default='startup')
     a=parser.parse_args()
     try:return run(a.blackwall,a.g2flash38,a.g2flash45,a.app,a.mode)
     except Exception as e:

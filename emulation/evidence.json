@@ -54,5 +54,30 @@
     "event_summary_verified": true,
     "lens_identity": "unassigned",
     "live_bridge": false
+  },
+  "target_display": {
+    "status": "passed",
+    "revision": "5dd8c06095a8ac9bd0661877f770740bc73bee50",
+    "run": 47516706103,
+    "job": 145663748937,
+    "checks_per_image": 10,
+    "pixels_per_image": 165888,
+    "scope": "exact /38 and /45 main-reset to touch/wake/fallback frame",
+    "full_boot_verified": false,
+    "physical_device_verified": false
+  },
+  "reserved_memory_startup": {
+    "status": "passed",
+    "revision": "6a09406f089c341b61d2635a4a93989df3a816aa",
+    "run": 47521540205,
+    "job": 145678787610,
+    "removed_writable_bytes": 65536,
+    "reference_instructions": 80457407,
+    "target_instructions": 80582187,
+    "guard_accesses": 0,
+    "cfsr": 0,
+    "hfsr": 0,
+    "scope": "diagnostic only, main reset to activation hold",
+    "physical_device_verified": false
   }
 }

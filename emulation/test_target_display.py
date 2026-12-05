@@ -16,6 +16,16 @@ class DisplayTests(unittest.TestCase):
             a=copy.deepcopy(args);a[idx][key]=value;self.assertFalse(d.assess(*a)["passed"],key)
         a=self.fixture();a[4]=bytes(d.SRAM_SIZE);self.assertFalse(d.assess(*a)["passed"])
         a=self.fixture();a[5]=b"changed";self.assertFalse(d.assess(*a)["passed"])
+    def test_reserved_guard_is_mandatory_and_zero(self):
+        args=self.fixture()
+        self.assertFalse(d.assess(*args,strict_memory=True)["passed"])
+        for value in (1,False,None,-1):
+            args[2]["reserved_accesses"]=value
+            self.assertFalse(d.assess(*args,strict_memory=True)["passed"])
+        args[2]["reserved_accesses"]=0
+        result=d.assess(*args,strict_memory=True)
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["checks_total"],11)
     def test_rewrite_anchors_fail_closed(self):
         self.assertEqual(d.replace_once("x mark y","mark","new"),"x new y")
         for s in ["none","mark mark"]:

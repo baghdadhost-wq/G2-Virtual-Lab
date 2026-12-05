@@ -26,7 +26,7 @@ def require(ok,msg):lab.require(ok,msg)
 def replace_once(text,before,after):
     require(text.count(before)==1,"reviewed runtime anchor missing")
     return text.replace(before,after,1)
-def revised_model(model,reference,candidate,raw):
+def revised_model(model,reference,candidate,raw,strict_memory=False):
     # For the exact observed pair only, the nine changed references are
     # observation-only in the selected normal/gate scenario. The parser
     # boundary would be a stop in the UI scenario; that scenario is forbidden.
@@ -69,6 +69,8 @@ def revised_model(model,reference,candidate,raw):
       "    frame_record=dict(address=frame_address,size=frame_size,pc=before_pc,instructions=before_instructions,paused=True,frame_serial=int(frame_gpu.CompleteScreenCaptures))\n"
       f"    Console.WriteLine('{MARKER}'+json.dumps(frame_record));Console.Out.Flush()\n"
     )
+    if strict_memory:
+        observer=replace_once(observer, f"    Console.WriteLine('{MARKER}'+json.dumps(frame_record));Console.Out.Flush()\n", "    frame_record['reserved_accesses']=int(m['sysbus.activationWork'].AccessCount)\n"+f"    Console.WriteLine('{MARKER}'+json.dumps(frame_record));Console.Out.Flush()\n")
     source=replace_once(source,anchor,anchor+observer)
     result=dict(model)
     result["run.py"]=source.encode()
@@ -82,7 +84,7 @@ def logged(log,prefix):
     values=[x[len(prefix):] for x in log.splitlines() if x.startswith(prefix)]
     require(len(values)==1,"missing or duplicate native marker")
     return json.loads(values[0])
-def assess(boot,touch,record,frame,sram,mapped,meta,profile):
+def assess(boot,touch,record,frame,sram,mapped,meta,profile,strict_memory=False):
     # Native boot/render and touch evidence are checked together, not inferred
     # from the presence of a PNG or a successful exit.
     checks={
@@ -98,8 +100,10 @@ def assess(boot,touch,record,frame,sram,mapped,meta,profile):
     }
     address=record.get("address")
     checks["stopped_sram"]=type(address) is int and SRAM_BASE<=address<=SRAM_BASE+SRAM_SIZE-W*H and len(sram)==SRAM_SIZE and len(frame)==W*H and sram[address-SRAM_BASE:address-SRAM_BASE+W*H]==frame
+    if strict_memory:
+        checks["reserved_guard"]=type(record.get("reserved_accesses")) is int and record["reserved_accesses"]==0
     return {"passed":all(checks.values()),"checks":checks,"checks_passed":sum(checks.values()),"checks_total":len(checks),"mapped_sha256":t.digest(mapped),"pixels_compared":len(frame),"frame_sha256":t.digest(frame),"nonzero":sum(v!=0 for v in frame),"scope":"native main reset to touch/wake/fallback frame; version-specific trace-only exclusions","full_boot_verified":False,"physical_device_verified":False,"custom_hud_verified":False}
-def execute(root,model,raw):
+def execute(root,model,raw,strict_memory=False):
     meta=t.identity(raw);root.mkdir(mode=0o700);exports=root/"exports";exports.mkdir(mode=0o700)
     for name,data in model.items():(root/name).write_bytes(data)
     (root/"main.bin").write_bytes(raw)
@@ -119,16 +123,25 @@ def execute(root,model,raw):
         touch=json.loads(read_file(exports,"touch.json",4*1024*1024))
         require(touch==logged(log,"BLACKWALL_TOUCH_RUNTIME "),"native touch export mismatch")
         require(t.digest(read_file(root,"main.bin",t.CAPACITY))==meta["sha256"],"input changed")
-        return assess(boot,touch,logged(log,MARKER),read_file(exports,"family-screen.bin",W*H),read_file(exports,"touch-sram.bin",SRAM_SIZE),read_file(exports,"mapped-main.bin",t.CAPACITY),meta,json.loads(model["touch-profile.json"]))
+        return assess(boot,touch,logged(log,MARKER),read_file(exports,"family-screen.bin",W*H),read_file(exports,"touch-sram.bin",SRAM_SIZE),read_file(exports,"mapped-main.bin",t.CAPACITY),meta,json.loads(model["touch-profile.json"]),strict_memory=strict_memory)
     finally:
         subprocess.run(["docker","rm","-f",name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=20,check=False)
-def qualify(root,model,reference,candidate):
+def qualify(root,model,reference,candidate,strict_memory=False):
     # Identical reviewed observation subset for both, except exact image
     # identity and the memory guard length. The historical 38 audit stays intact.
     stock.emit(stage="display-scenario",status="reviewed-observation-subset",excluded=sorted(EXPECTED_CHANGES),execution_tested=False)
-    control=execute(root/"display-control",revised_model(model,reference,candidate,reference),reference)
-    stock.emit(stage="display-control",status="passed" if control["passed"] else "failed",**control)
+    prefix="display"
+    if strict_memory:
+        try:
+            from . import memory_reference
+        except ImportError:
+            import memory_reference
+        model,evidence=memory_reference.strict_probe(model)
+        prefix="strict-display"
+        stock.emit(stage="reserved-display-diagnostic",status="diagnostic-only",**evidence)
+    control=execute(root/(prefix+"-control"),revised_model(model,reference,candidate,reference,strict_memory),reference,strict_memory)
+    stock.emit(stage=prefix+"-control",status="passed" if control["passed"] else "failed",**control)
     if not control["passed"]:return 1
-    result=execute(root/"display-target",revised_model(model,reference,candidate,candidate),candidate)
-    stock.emit(stage="display-target",status="passed" if result["passed"] else "failed",**result)
+    result=execute(root/(prefix+"-target"),revised_model(model,reference,candidate,candidate,strict_memory),candidate,strict_memory)
+    stock.emit(stage=prefix+"-target",status="passed" if result["passed"] else "failed",**result)
     return 0 if result["passed"] else 1
