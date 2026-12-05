@@ -43,3 +43,5 @@ MPU XN passed native synthetic cases (47527385531). NOR snapshot candidate now e
 Isolated candidate NOR restored 8192/8192 synthetic bytes across fresh Renode processes (47527752885, 74 component checks). Added separate stock boot comparison with same board, guard, images and one reviewed NOR class substitution; not a full-board promotion or actual guest persistence proof.
 
 Parallel S01 diagnostics and physical evidence ledger added; reference aliases share backing, security state and physical timing remain unqualified. Stock NOR comparison retry fixes duplicate control and incorrect public counter name only.
+
+Parallel timing/alias/identity CI passed 47529095014. Stock NOR read comparison passed 47528779271. New independent full stock boot alias diagnostic and frozen controller host-MMIO program/reset diagnostic are evidence-only, not production changes or measured physical parity.

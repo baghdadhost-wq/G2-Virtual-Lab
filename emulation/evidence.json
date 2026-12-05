@@ -368,5 +368,56 @@
       1
     ],
     "reason": "Single self-branch fixture recorded no ongoing instructions. Replace with active 3-instruction loop and require guest counter evidence. No physical timing claim."
+  },
+  "timing_probe": {
+    "status": "passed",
+    "revision": "80627426c8499458c4895f933eb6fa4d7c5c07c4",
+    "run": 47529095014,
+    "job": 145702068798,
+    "host_tests": 2,
+    "virtual_interval_us": 1000,
+    "cases": [
+      {
+        "rate_mips": 10,
+        "delta": 10000,
+        "guest_progress": 3333
+      },
+      {
+        "rate_mips": 167,
+        "delta": 167000,
+        "guest_progress": 55667
+      }
+    ],
+    "cfsr": 0,
+    "hfsr": 0,
+    "physical_timing_verified": false
+  },
+  "chip_identity_inventory": {
+    "status": "passed",
+    "revision": "80627426c8499458c4895f933eb6fa4d7c5c07c4",
+    "run": 47529095014,
+    "job": 145702068874,
+    "same_inventory": true,
+    "chip_revision_fixture": 35,
+    "nor_identity_profile": "mx25u25643g",
+    "physical_device_verified": false
+  },
+  "stock_nor_candidate": {
+    "status": "passed",
+    "revision": "449097aad40244241ad07dbc8176b7d7e3b0c091",
+    "run": 47528779271,
+    "job": 145701116227,
+    "host_tests": 11,
+    "control_checks": 30,
+    "candidate_checks": 30,
+    "array_reads": 820,
+    "array_bytes": 357431,
+    "last_array_address": 23816448,
+    "reserved_guard_zero": true,
+    "geometry_unchanged": true,
+    "snapshot_import_used": false,
+    "guest_restart_verified": false,
+    "full_board_promoted": false,
+    "physical_device_verified": false
   }
 }
