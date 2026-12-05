@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "stock_normal": {
+    "status": "passed",
+    "revision": "45ad8293d469e1878d05570e86488330336edfd1",
+    "run": 47498450209,
+    "job": 145606793225,
+    "bundle_bytes": 4482361,
+    "checks_passed": 33,
+    "checks_total": 33,
+    "scope": "pinned stock 2.4.0.24 virtual bootloader-to-main and display/input scenario",
+    "physical_device_verified": false
+  },
+  "synthetic_cpu": {
+    "status": "passed",
+    "run": 47498076220,
+    "writes": [
+      42,
+      85
+    ],
+    "cfsr": 0,
+    "hfsr": 0
+  }
+}

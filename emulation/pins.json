@@ -37,7 +37,17 @@
   "faceclaw38": {
     "bytes": 3829832,
     "sha256": "4118af85ebb8e634493a61a3ce4a62ae37451e17cea6d0b8b08465f29538dd8f",
-    "scope": "main-reset only; not custom HUD or bootloader qualification"
+    "scope": "main-reset only; not custom HUD or bootloader qualification",
+    "sp": 537393920,
+    "reset": 6298175,
+    "repository": "https://github.com/jimrandomh/g2flash.git",
+    "revision": "845f665e0dfdcfd06b7d3a294388de6f17a5bd59",
+    "base_bundle": {
+      "url": "https://cdn.evenreal.co/firmware/1dbdf37b03a1169c384945e94d671371.bin",
+      "sha256": "187ccf2bcc5c17a212106e8a376745511e8289c4232b634a7ea94b9bf25a0979",
+      "max_bytes": 33554432
+    },
+    "patched_bundle_sha256": "4aac023f49ec6965186d9106e328a516f20a2915ab400d561f662f984023a432"
   },
   "g2emu": {
     "repository": "https://github.com/ithinkthisiscool/g2emu",

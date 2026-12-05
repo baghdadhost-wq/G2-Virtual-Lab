@@ -1,0 +1,44 @@
+name: G2 rejection and Faceclaw main reset
+on:
+  push:
+    branches: [main]
+    paths: ['emulation/faceclaw.py','emulation/test_faceclaw.py','emulation/pins.json','.github/workflows/faceclaw-boot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [stock-rejection, faceclaw38]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test strict audit
+        run: python3 -m unittest emulation.test_faceclaw -v
+      - name: Fetch pinned Blackwall
+        run: |
+          git init "$RUNNER_TEMP/blackwall-native"
+          git -C "$RUNNER_TEMP/blackwall-native" remote add origin https://github.com/hmmhmmhm/blackwall.git
+          git -C "$RUNNER_TEMP/blackwall-native" fetch --depth 1 origin f8f632ae0a8e6146dfbbe6279b440ac8c82ccefa
+          git -C "$RUNNER_TEMP/blackwall-native" checkout --detach FETCH_HEAD
+          python3 emulation/lab.py check-upstream "$RUNNER_TEMP/blackwall-native"
+      - name: Fetch historical Faceclaw 38 patch set
+        if: matrix.scenario == 'faceclaw38'
+        run: |
+          git init "$RUNNER_TEMP/g2flash38"
+          git -C "$RUNNER_TEMP/g2flash38" remote add origin https://github.com/jimrandomh/g2flash.git
+          git -C "$RUNNER_TEMP/g2flash38" fetch --depth 1 origin 845f665e0dfdcfd06b7d3a294388de6f17a5bd59
+          git -C "$RUNNER_TEMP/g2flash38" checkout --detach FETCH_HEAD
+      - name: Pull pinned ARM64 Renode
+        run: docker pull --platform linux/arm64 ghcr.io/hmmhmmhm/blackwall-renode@sha256:4f5f20c390e8c0d2b6336cdb708023cd2110e98ebaed9ae59f995bc057cbc0f8
+      - name: Stock unknown marker rejection
+        if: matrix.scenario == 'stock-rejection'
+        run: sudo -H env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root PYTHONDONTWRITEBYTECODE=1 python3 emulation/stock.py --blackwall "$RUNNER_TEMP/blackwall-native" --scenario unknown-boot-marker
+      - name: Rebuild candidate and run exact pinned Faceclaw main reset
+        if: matrix.scenario == 'faceclaw38'
+        run: sudo -H env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root PYTHONDONTWRITEBYTECODE=1 python3 emulation/faceclaw.py --blackwall "$RUNNER_TEMP/blackwall-native" --g2flash "$RUNNER_TEMP/g2flash38"
