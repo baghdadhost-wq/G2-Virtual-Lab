@@ -1,2 +1,5 @@
 # Handoff
 v1.5 adds independent bounded declarative app packages/catalog, one foreground app, gesture navigation, versioned checkpoints, local import/export, two-eye RLE rendering and conservative paired ACK/recovery policy. 20 runtime tests + 2 browser tests; inspect CI. No actual C app runtime, FFS packet compatibility or physical firmware control. Next: inspect pinned Faceclaw app shell and firmware hooks, establish separate extension branch or repository with feature flags, implement first companion-side feature and compare upstream tests. Keep vendor firmware/private captures out of public Git. No flash.
+
+## Extension branch checkpoint
+v1.6 development moved to `faceclaw-extended`, starting at 358ad01346cf73588b973c16e7f287b2dec2e888. Read the latest HANDOFF.md on that branch before continuing Faceclaw Extended. This main branch preserves the independent simulator. The overlay is GPL-3.0, applied to a clean exact upstream checkout, not a fork or installable IPA. CI run 47501876391; verify results directly. Do not change upstream or flash hardware.

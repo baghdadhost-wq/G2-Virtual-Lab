@@ -6,7 +6,7 @@
 - [ ] Qualify pinned stock/custom firmware in Renode with Blackwall/g2emu (profile pins, preflight and synthetic Cortex-M55 CI added; official stock source pinned; stock normal boot verified 33/33; negative stock verified 29/29 and exact Faceclaw/38 main-reset fallback frame verified). Verify real boot/resource bounds separately.
 - [ ] Run integration and fault injection CI (native framebuffer interchange verified 165888/165888 pixels in run 47500674262). Record supported/unsupported operations and reports.
 - [ ] Design FFS-inspired features from behavioral requirements; no copied FFS implementation (v1.4 independent requirements and virtual monocular/brightness/capture/input prototype; declarative app runtime and paired virtual display lifecycle implemented in v1.5; native app execution and physical transport pending).
-- [ ] Develop separate Faceclaw extension branches; preserve upstream functions, use feature flags, test rollback.
+- [ ] Develop separate Faceclaw extension branches; preserve upstream functions, use explicit opt-in controls, test rollback. First companion overlay on `faceclaw-extended` (v1.6); native build and hardware pending.
 - [ ] Physical hardware acceptance, optical/thermal/battery tests and recovery validation before any flash.
 
 Never flash hardware from CI. No vendor images or secrets in the public repository. Simulated success is not hardware qualification.
