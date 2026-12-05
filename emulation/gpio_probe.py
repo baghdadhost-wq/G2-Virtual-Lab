@@ -80,9 +80,9 @@ CASES = {
 NEG_MARKER = b"G2_GPIO_NEGATIVE "
 def negative_guest(operation):
     lab.require(operation in (0x6808,0x6008), "unreviewed GPIO operation")
-    # ldr r1,[pc,#12]; ldr r2,[pc,#12]; movs r0,42; read/write RD4;
+    # ldr r1,[pc,#12]; ldr r2,[pc,#16]; movs r0,42; read/write RD4;
     # movs r0,85; str r0,[r2]; b .; nop; RD4, SRAM.
-    return struct.pack("<II8H2I",0x2007fb00,0x438009,0x4903,0x4a03,
+    return struct.pack("<II8H2I",0x2007fb00,0x438009,0x4903,0x4a04,
                        0x202a,operation,0x2055,0x6010,0xe7fe,0xbf00,
                        0x40010414,0x20000000)
 
