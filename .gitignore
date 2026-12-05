@@ -11,3 +11,5 @@ private-emulation/
 *.fcrec
 
 *.g2frame
+
+*.g2apps
