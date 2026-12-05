@@ -2,7 +2,7 @@ name: Cortex-M55 MPU permission diagnostic
 on:
   push:
     branches: [main]
-    paths: ['emulation/mpu_permission_probe.py','emulation/mpu_permission_fixture.c','emulation/mpu_execute_fixture.c','emulation/test_mpu_permission_probe.py','.github/workflows/mpu-permission.yml']
+    paths: ['emulation/mpu_permission_probe.py','emulation/mpu_permission_fixture.c','emulation/mpu_execute_fixture.c','emulation/mpu_privilege_fixture.c','emulation/test_mpu_permission_probe.py','.github/workflows/mpu-permission.yml']
   workflow_dispatch:
 permissions:
   contents: read

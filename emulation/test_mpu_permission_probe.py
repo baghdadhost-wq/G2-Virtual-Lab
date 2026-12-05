@@ -23,3 +23,13 @@ class MpuTests(unittest.TestCase):
             with self.assertRaises(ValueError):m.assess_execute(bad,True)
         deny[7]=0x12345678
         self.assertTrue(m.assess_execute(deny,True)["passed"])
+
+    def test_privilege_control_and_fault(self):
+        rw=[0x600d,5,m.OLD,0x51,0,0,0,0,m.NEW,8,m.NEW,0,0]
+        ro=[0xfa17,5,m.OLD,0x51,4,0x82,0,m.TARGET,m.OLD,8,m.OLD,0x82,0]
+        self.assertTrue(m.assess_privilege(rw,False)["passed"])
+        self.assertTrue(m.assess_privilege(ro,True)["passed"])
+        for i in (3,9):
+            bad=ro.copy();bad[i]=0x50 if i==3 else 3
+            with self.assertRaises(ValueError):m.assess_privilege(bad,True)
+        with self.assertRaises(ValueError):m.assess_privilege(rw,True)

@@ -53,6 +53,16 @@ def assess_execute(words,execute_never):
             "cfsr":hw_cfsr,"hfsr":hw_hfsr,"physical_device_verified":False,
             "scope":"synthetic privileged MPU executable/execute-never region; not complete MPU or physical G2"}
 
+def assess_privilege(words,privileged_only):
+    # The first read occurs privileged; the attempt marker comes from the
+    # guest reading CONTROL after demotion. The handler reads as privileged.
+    result=assess(words,privileged_only)
+    lab.require(words[9]>=4,"insufficient MPU regions")
+    result.pop("read_only")
+    result["privileged_only"]=privileged_only
+    result["scope"]="synthetic unprivileged thread store against privileged-only or shared RW region"
+    return result
+
 def run(repo,clang,lld):
     repo=lab.check_upstream(repo);lab.inspect_image()
     for name,sha in PINS.items():
@@ -66,7 +76,9 @@ def run(repo,clang,lld):
                 ("read-write",False,"mpu_permission_fixture.c","READ_ONLY",assess),
                 ("read-only",True,"mpu_permission_fixture.c","READ_ONLY",assess),
                 ("execute-allowed",False,"mpu_execute_fixture.c","EXECUTE_NEVER",assess_execute),
-                ("execute-never",True,"mpu_execute_fixture.c","EXECUTE_NEVER",assess_execute)):
+                ("execute-never",True,"mpu_execute_fixture.c","EXECUTE_NEVER",assess_execute),
+                ("unprivileged-allowed",False,"mpu_privilege_fixture.c","PRIVILEGED_ONLY",assess_privilege),
+                ("unprivileged-denied",True,"mpu_privilege_fixture.c","PRIVILEGED_ONLY",assess_privilege)):
             cap=root/case;cap.mkdir(mode=0o700)
             (cap/"board.repl").write_bytes((repo/"tests/fixtures/m55-minimal.repl").read_bytes())
             (cap/"fixture.ld").write_bytes((repo/"tests/fixtures/m55-exceptions-smoke.ld").read_bytes())
