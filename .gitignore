@@ -5,3 +5,7 @@ firmware/
 *.jsonl
 .env
 .env.*
+__pycache__/
+*.pyc
+private-emulation/
+*.fcrec

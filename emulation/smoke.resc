@@ -1,0 +1,10 @@
+mach create "g2-synthetic-cortex-m55"
+machine LoadPlatformDescription @/work/smoke.repl
+sysbus LoadBinary @/work/program.bin 0x438000
+cpu VectorTableOffset 0x438000
+emulation RunFor "0.001"
+sysbus ReadDoubleWord 0x20000000
+sysbus ReadDoubleWord 0x20000004
+sysbus ReadDoubleWord 0xE000ED28
+sysbus ReadDoubleWord 0xE000ED2C
+quit

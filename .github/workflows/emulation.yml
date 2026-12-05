@@ -1,0 +1,35 @@
+name: Firmware emulator qualification
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify input validation and synthetic fixture
+        run: python3 -m unittest emulation.test_lab -v
+      - name: Check pinned Blackwall profile without vendor files
+        run: |
+          git init "$RUNNER_TEMP/blackwall"
+          git -C "$RUNNER_TEMP/blackwall" remote add origin https://github.com/hmmhmmhm/blackwall.git
+          git -C "$RUNNER_TEMP/blackwall" fetch --depth 1 origin f8f632ae0a8e6146dfbbe6279b440ac8c82ccefa
+          git -C "$RUNNER_TEMP/blackwall" checkout --detach FETCH_HEAD
+          python3 emulation/lab.py check-upstream "$RUNNER_TEMP/blackwall"
+      - name: Record explicit stock firmware blocker
+        run: |
+          set +e
+          python3 emulation/lab.py preflight
+          code=$?
+          test "$code" -eq 2
+          echo "Stock and custom firmware boot: BLOCKED (no authorized input images)" >> "$GITHUB_STEP_SUMMARY"
+  cortex-m55:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull pinned ARM64 Renode
+        run: docker pull --platform linux/arm64 ghcr.io/hmmhmmhm/blackwall-renode@sha256:4f5f20c390e8c0d2b6336cdb708023cd2110e98ebaed9ae59f995bc057cbc0f8
+      - name: Execute synthetic ARM Thumb program and verify SRAM and fault registers
+        run: python3 emulation/lab.py smoke

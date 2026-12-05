@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "blackwall": {
+    "repository": "https://github.com/hmmhmmhm/blackwall.git",
+    "revision": "f8f632ae0a8e6146dfbbe6279b440ac8c82ccefa",
+    "profile": "docs/data/original-boot-stock24-profile.json"
+  },
+  "renode": {
+    "version": "1.17.0",
+    "image": "ghcr.io/hmmhmmhm/blackwall-renode@sha256:4f5f20c390e8c0d2b6336cdb708023cd2110e98ebaed9ae59f995bc057cbc0f8",
+    "image_id": "sha256:e840c2b9a83dbf9be060047839aaaf6d434e7d4c52635191319afc14f4217649",
+    "platform": "linux/arm64"
+  },
+  "stock": {
+    "version": "2.4.0.24",
+    "boot": {
+      "bytes": 149773,
+      "sha256": "ecb91896234392e2b98ec80b1ac3ebf4aa27726d3cbed10927edf0b44d83d665",
+      "address": 4259840,
+      "sp": 537393920,
+      "reset": 4402355
+    },
+    "main": {
+      "bytes": 3700068,
+      "sha256": "df8cfddf3bd29a8351129a8364a8e0dafb347ffc7bfcbca5b52fdd973a7cce4a",
+      "address": 4423680,
+      "sp": 537393920,
+      "reset": 6274623
+    }
+  },
+  "faceclaw38": {
+    "bytes": 3829832,
+    "sha256": "4118af85ebb8e634493a61a3ce4a62ae37451e17cea6d0b8b08465f29538dd8f",
+    "scope": "main-reset only; not custom HUD or bootloader qualification"
+  },
+  "g2emu": {
+    "repository": "https://github.com/ithinkthisiscool/g2emu",
+    "revision": "dcbce06c25869dcb3b6a7221609b08e174423bb6",
+    "scope": "reference only; not integrated"
+  }
+}

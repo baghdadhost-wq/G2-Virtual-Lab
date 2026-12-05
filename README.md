@@ -1,4 +1,4 @@
-# G2 Virtual Lab v0.5
+# G2 Virtual Lab v0.6
 
 Independent behavioral simulator for a future Faceclaw extension. No vendor firmware, FFS code or hardware control is included. A limited Faceclaw packet codec and per-lens pixel simulator are available in protocol.cjs (Node only). Browser preview is approximate; ACK, delay, battery and brightness are synthetic. The model deliberately allows stale frames after disconnect to expose recovery issues. It is not a test of physical power switching, optics, Arabic glyph fidelity or firmware safety.
 
@@ -20,3 +20,6 @@ Node-only persistent zlib sender/receiver, bounded image cache and strict partia
 
 ## Protocol browser lab (v0.5)
 Open [protocol-lab.html](protocol-lab.html) beside `protocol-browser.js`, or serve both from GitHub Pages. It uses the same SceneScreen and packet codec as the Node session, with deterministic fault injection, independent lenses, event log, raw HEX messages and explicit virtual reset. Run `node build-browser.cjs` after changing any bundled module. The legacy preview is still available. No physical BLE, compression in the browser, or firmware execution.
+
+## Firmware emulator qualification (v0.6)
+See [emulation/README.md](emulation/README.md). Pinned Blackwall/Renode profile, Python validation, and original synthetic Cortex-M55 CPU smoke workflow. Actual stock/custom firmware boot requires matching private inputs and is not claimed.
