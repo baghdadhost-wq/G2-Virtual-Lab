@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Verify input validation and synthetic fixture
-        run: python3 -m unittest emulation.test_lab emulation.test_live_monitor emulation.test_board_audit emulation.test_memory_reference -v
+        run: python3 -m unittest emulation.test_lab emulation.test_live_monitor emulation.test_board_audit emulation.test_memory_reference emulation.test_gpio_probe -v
       - name: Check pinned Blackwall profile without vendor files
         run: |
           git init "$RUNNER_TEMP/blackwall"
@@ -43,3 +43,6 @@ jobs:
 
       - name: Execute dependent interactive synthetic M55 round trips
         run: python3 emulation/live_monitor.py
+
+      - name: Execute independent GPIO input-bank candidate with native M55
+        run: python3 emulation/gpio_probe.py
