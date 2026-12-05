@@ -33,3 +33,5 @@ S01 canonical RAM endpoints passed native synthetic diagnostic (47525902778). MR
 Isolated MRAM protection passed six pinned tests (47526189273). Added frozen NOR storage component qualification; it deliberately excludes physical geometry and controller timing or fresh-process retention. No full-board change.
 
 Frozen NOR storage component passed 37 checks (47526569224); component-only, not fresh-process or guest-controller qualification. A pinned M55 architectural smoke reproduction is next; MPU control is distinct from access-permission qualification.
+
+M55 architectural synthetic smoke passed (47526859034). New MPU read-only/write diagnostic checks actual guest access and exception; it is separate from physical MPU, full G2 protection and board timing.

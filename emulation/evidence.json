@@ -171,5 +171,51 @@
     "fresh_process_persistence_verified": false,
     "guest_spi_verified": false,
     "physical_device_verified": false
+  },
+  "m55_architecture": {
+    "status": "passed",
+    "revision": "b2185a51aaa0a52e87bec4da9db7f4f635b78eca",
+    "run": 47526859034,
+    "job": 145695216868,
+    "elf_sha256": "52d76e48a4be522ad965223b53b2fe57ceb55a7d7491751f8f43e64a900908c6",
+    "compiler": "Ubuntu clang 18.1.3",
+    "m55_mailbox": [
+      24589,
+      11,
+      14,
+      16,
+      3,
+      15,
+      14,
+      0,
+      65536,
+      5,
+      0,
+      4,
+      44,
+      1,
+      1,
+      0
+    ],
+    "m4f_negative_mailbox": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "scope": "synthetic MVE, exceptions and MPU control, not permissions or physical timing",
+    "physical_device_verified": false
   }
 }
