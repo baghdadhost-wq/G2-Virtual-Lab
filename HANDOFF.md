@@ -145,3 +145,6 @@ Actual 47534040560 at 5d9852f30157a9f2f0f102d1307dd78f7378d297: seven scoped suc
 
 ## Native UART execution diagnostics and board coupling inventory
 Actual 47538747500: both IOM4 IMU FIFO endian variants 176 checks each and recovery power 24 passed; UART1/2/3 native guest all failed with zero words/IRQ/TX. Logs showed load and machine start/pause, no proof of executed instructions. Root cause not yet established. Replace wall-clock sleep with bounded 10ms virtual RunFor and require positive instruction count, zero fault/guard and paused CPU evidence in addition to unchanged guest IRQ assertions. Add exact pinned stock/faceclaw lexical firmware-address coupling inventory; no removal of PC conditions, no shared-board qualification. All changes diagnostic only; Even-G2 forbidden.
+
+
+UART native retry 47539126740: jobs 145733174421/145733174677/145733174745 failed; each executed 100000 instructions with zero CFSR/HFSR/strict guards and PCs 0x438100/104/108, no handler entries or TX. Add read-only pre/post synthetic UART adapter counters, mask/raw status and NVIC enable/pending/active observations to isolate guest setup vs peripheral vs NVIC; no board or assertions changed. CI required. Coupling inventory 47539126707 succeeded (lexical only); regression runs 47539126656/649/627 passed. Physical acceptance remains blocked.

@@ -128,8 +128,14 @@ def replace_exact(source,old,new):
 UART_WALL="e=EmulationManager.Instance.CurrentEmulation;e.StartAll();time.sleep(1);e.PauseAll()"
 UART_VIRTUAL="""from Antmicro.Renode.Time import TimeInterval
 cpu=m['sysbus.cpu'];bus=m.SystemBus
+def irq_snapshot():
+    module=int(u.Module)
+    bit=1<<(15+module)
+    return dict(module=module,pc=int(cpu.PC.RawValue),reads=int(u.Reads),writes=int(u.Writes),power_blocks=int(u.PowerBlocks),control=int(u.Control),mask=int(u.InterruptMask),raw=int(u.RawInterrupts),masked=int(u.MaskedInterrupts),mask_writes=int(u.InterruptMaskWrites),transitions=int(u.IRQTransitions),irq=bool(u.IRQ.IsSet),nvic_enabled=bool(int(bus.ReadDoubleWord(0xe000e100))&bit),nvic_pending=bool(int(bus.ReadDoubleWord(0xe000e200))&bit),nvic_active=bool(int(bus.ReadDoubleWord(0xe000e300))&bit))
 before=int(cpu.ExecutedInstructions)
+Console.WriteLine('G2_UART_STATE '+json.dumps(dict(phase='before',state=irq_snapshot())))
 EmulationManager.Instance.CurrentEmulation.RunFor(TimeInterval.FromMicroseconds(10000))
+Console.WriteLine('G2_UART_STATE '+json.dumps(dict(phase='after',state=irq_snapshot())))
 Console.WriteLine('G2_UART_EXEC '+json.dumps(dict(before=before,after=int(cpu.ExecutedInstructions),pc=int(cpu.PC.RawValue),cfsr=int(bus.ReadDoubleWord(0xe000ed28)),hfsr=int(bus.ReadDoubleWord(0xe000ed2c)),guards=int(g.AccessCount),paused=bool(m.IsPaused))))
 Console.Out.Flush()"""
 def uart_execution(log):
