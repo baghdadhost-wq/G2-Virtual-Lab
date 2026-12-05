@@ -10,3 +10,16 @@ class MpuTests(unittest.TestCase):
         for i in range(len(ro)):
             bad=ro.copy();bad[i]=0 if i==9 else bad[i]^1
             with self.assertRaises(ValueError):m.assess(bad,True)
+
+    def test_execute_control_and_fault(self):
+        allow=[0x600d,5,m.CODE,0x51,0,0,0,0,42,8,m.CODE,0,0]
+        deny=[0xfa17,5,m.CODE,0x51,4,1,0,0,0,8,m.CODE,1,0]
+        self.assertTrue(m.assess_execute(allow,False)["passed"])
+        self.assertTrue(m.assess_execute(deny,True)["passed"])
+        with self.assertRaises(ValueError):m.assess_execute(allow,True)
+        for i in range(len(deny)):
+            if i==7:continue # MMFAR not valid for IACCVIOL
+            bad=deny.copy();bad[i]=0 if i==9 else bad[i]^1
+            with self.assertRaises(ValueError):m.assess_execute(bad,True)
+        deny[7]=0x12345678
+        self.assertTrue(m.assess_execute(deny,True)["passed"])

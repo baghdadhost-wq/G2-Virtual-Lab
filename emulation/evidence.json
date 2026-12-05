@@ -217,5 +217,49 @@
     ],
     "scope": "synthetic MVE, exceptions and MPU control, not permissions or physical timing",
     "physical_device_verified": false
+  },
+  "mpu_permission": {
+    "status": "passed",
+    "revision": "522480346ce180cce6205540ff57d42bae91af44",
+    "run": 47527136822,
+    "job": 145696090747,
+    "read_write": {
+      "mailbox": [
+        24589,
+        5,
+        305419896,
+        81,
+        0,
+        0,
+        0,
+        0,
+        2271560481,
+        8
+      ],
+      "target_after": 2271560481,
+      "cfsr": 0,
+      "hfsr": 0,
+      "elf_sha256": "b6e42358c4d6a7b454c41771a0b15d0fb65569607acfa5b209d5ac7ead8badc0"
+    },
+    "read_only": {
+      "mailbox": [
+        64023,
+        5,
+        305419896,
+        81,
+        4,
+        130,
+        0,
+        536875008,
+        305419896,
+        8
+      ],
+      "target_after": 305419896,
+      "cfsr": 130,
+      "hfsr": 0,
+      "elf_sha256": "1a35334750a903867f196a0020904941ea3696dd30b86a242ce197f36d39a604"
+    },
+    "scope": "synthetic privileged read-only/read-write MPU region, eight reported MPU regions; not complete MPU or physical G2",
+    "physical_device_verified": false
   }
 }
