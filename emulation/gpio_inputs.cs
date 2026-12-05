@@ -12,6 +12,8 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         private readonly uint[] values = new uint[5];
         private readonly uint[] known = new uint[5];
         public long Size => 20;
+        public int RejectedReads { get; private set; }
+        public int RejectedWrites { get; private set; }
         public G2KnownGpioInputs() { Reset(); }
 
         public void Drive(int bank, uint value, uint knownMask)
@@ -30,12 +32,16 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         public uint ReadDoubleWord(long offset)
         {
             if(offset < 0 || offset >= Size || (offset & 3) != 0 || !IsKnown((int)(offset / 4)))
+            {
+                RejectedReads++;
                 throw new CpuAbortException("G2 GPIO unknown or unsupported input read");
+            }
             return values[(int)(offset / 4)];
         }
 
         public void WriteDoubleWord(long offset, uint value)
         {
+            RejectedWrites++;
             throw new CpuAbortException("G2 GPIO input register write unsupported");
         }
 
@@ -43,6 +49,8 @@ namespace Antmicro.Renode.Peripherals.Miscellaneous
         {
             Array.Clear(values, 0, values.Length);
             Array.Clear(known, 0, known.Length);
+            RejectedReads = 0;
+            RejectedWrites = 0;
         }
     }
 }

@@ -61,3 +61,6 @@ Pinned Blackwall docs/hardware/power/gpio-role-input-contract.md and gpio-role-i
 
 ## H017 reserved memory across native display
 Actual 47521540205 / 145678787610: both exact /38 and /45 reached activation hold on the isolated strict reserved-window model, zero faults/guard accesses, 80,457,407 and 80,582,187 instructions. Baseline native display 47516706103 passed 10/10 per image (165888 pixels each; fallback only). Added separate strict-display workflow to combine both tests without changing the guest, require explicit zero extra guard accesses and preserve all 10 prior display checks. Normal baseline remains separate. New native CI pending. No physical fault/board equivalence or full boot claim.
+
+## H017 independent GPIO negative native diagnostics
+Add rejection counters to the isolated GPIO input candidate and run four separate synthetic M55 guests: unknown bank, partial bank, reset clears knowledge, unsupported write. Require exact rejection count and no subsequent success sentinel store, actual instruction execution and no harness errors. Positive test retained. Actual CI pending. Diagnostic abort is not a claim about silicon exception/width behavior or physical GPIO state. No full board integration or firmware changes.

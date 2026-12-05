@@ -8,6 +8,7 @@ import re
 import struct
 import subprocess
 import tempfile
+import uuid
 from pathlib import Path
 try:
     from . import lab, live_monitor
@@ -67,5 +68,65 @@ def run():
         lab.require(p.returncode==0,"native GPIO monitor exit")
         return assess(out)
 
+# Each negative guest performs exactly one tested operation, followed by a
+# success sentinel. A strict model must reject the operation and prevent the
+# sentinel from being stored. This is diagnostic abort, not silicon fault parity.
+CASES = {
+    "unknown": ("", 0x6808, 1, 0),
+    "partial": ("sysbus.gpioInputs Drive 4 0x10000000 0x10000000\n", 0x6808, 1, 0),
+    "reset": ("sysbus.gpioInputs Drive 4 0x91234567 0xffffffff\nsysbus.gpioInputs Reset\n", 0x6808, 1, 0),
+    "write": ("sysbus.gpioInputs Drive 4 0x91234567 0xffffffff\n", 0x6008, 0, 1),
+}
+NEG_MARKER = b"G2_GPIO_NEGATIVE "
+def negative_guest(operation):
+    lab.require(operation in (0x6808,0x6008), "unreviewed GPIO operation")
+    # ldr r1,[pc,#12]; ldr r2,[pc,#12]; movs r0,42; read/write RD4;
+    # movs r0,85; str r0,[r2]; b .; nop; RD4, SRAM.
+    return struct.pack("<II8H2I",0x2007fb00,0x438009,0x4903,0x4a03,
+                       0x202a,operation,0x2055,0x6010,0xe7fe,0xbf00,
+                       0x40010414,0x20000000)
+
+REPORT = """import json
+from System import Console
+m=monitor.Machine
+g=m['sysbus.gpioInputs']
+b=m.SystemBus
+Console.WriteLine('G2_GPIO_NEGATIVE '+json.dumps(dict(rejected_reads=int(g.RejectedReads),rejected_writes=int(g.RejectedWrites),sentinel=int(b.ReadDoubleWord(0x20000000)),instructions=int(m['sysbus.cpu'].ExecutedInstructions))))
+Console.Out.Flush()
+"""
+def assess_negative(output,case):
+    lab.require(case in CASES,"unknown negative case")
+    lines=[line[len(NEG_MARKER):] for line in output.splitlines() if line.startswith(NEG_MARKER)]
+    lab.require(len(lines)==1,"missing or duplicate GPIO negative evidence")
+    lab.require(b"Could not compile" not in output and b"There was an error executing" not in output,"negative harness error")
+    record=json.loads(lines[0])
+    _,_,reads,writes=CASES[case]
+    lab.require(set(record)=={"rejected_reads","rejected_writes","sentinel","instructions"} and all(type(x) is int for x in record.values()),"negative evidence schema")
+    lab.require(record["rejected_reads"]==reads and record["rejected_writes"]==writes and record["sentinel"]==0 and record["instructions"]>0,"GPIO rejection or sentinel mismatch")
+    return {"case":case,**record,"passed":True,"scope":"synthetic guest diagnostic abort; not physical bus fault"}
+
+def run_negative(case):
+    lab.require(case in CASES,"unknown negative case")
+    setup,operation,_,_=CASES[case]
+    with tempfile.TemporaryDirectory(prefix="g2-gpio-negative-") as folder:
+        root=Path(folder);root.chmod(0o755)
+        (root/"program.bin").write_bytes(negative_guest(operation))
+        (root/"gpio_inputs.cs").write_bytes((lab.ROOT/"emulation/gpio_inputs.cs").read_bytes())
+        (root/"board.repl").write_text((lab.ROOT/"emulation/smoke.repl").read_text()+"\ngpioInputs: Miscellaneous.G2KnownGpioInputs @ sysbus 0x40010404\n")
+        (root/"report.py").write_text(REPORT)
+        (root/"smoke.resc").write_text('include @/work/gpio_inputs.cs\nmach create "g2-gpio-negative"\nmachine LoadPlatformDescription @/work/board.repl\n'+setup+'sysbus LoadBinary @/work/program.bin 0x438000\ncpu VectorTableOffset 0x438000\nsysbus WriteDoubleWord 0x20000000 0\nemulation RunFor "0.001"\ninclude @/work/report.py\nquit\n')
+        name="g2-gpio-negative-"+uuid.uuid4().hex
+        command=lab.smoke_command(root);command[3:3]=["--name",name]
+        try:
+            proc=subprocess.run(command,capture_output=True,timeout=120)
+            out=proc.stdout+b"\n"+proc.stderr
+            print(out.decode(errors="replace"))
+            lab.require(proc.returncode==0,"negative monitor exit")
+            return assess_negative(out,case)
+        finally:
+            subprocess.run(["docker","rm","-f",name],capture_output=True,timeout=10,check=False)
+
 if __name__=="__main__":
     print(json.dumps(run(),sort_keys=True))
+    for case in CASES:
+        print(json.dumps(run_negative(case),sort_keys=True))
