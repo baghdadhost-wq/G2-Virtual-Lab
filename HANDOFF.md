@@ -100,3 +100,6 @@ Actual 47527752885 / 145697980059 passed 37 regression + 37 snapshot checks and 
 
 ## S01 unprivileged MPU store comparison
 Stock NOR candidate run 47528042368 was still running at the checkpoint, host preflight and input preparation succeeded. Added isolated M55 privileged-only vs shared RW MPU region test, with four disjoint regions (code, mailbox, target, stack), real guest CONTROL.nPRIV transition and readback marker, actual MemManage and MMFAR on denied store, unchanged protected target. Existing four MPU cases retained. No hardware, baseline board, firmware or physical claims. CI pending.
+
+## S01 stock NOR comparison failure retained
+Actual 47528042368 / 145698885870: 10 host tests passed, control stock boot 30/30 and reserved guard zero. Observation ValueError stopped before candidate; exact failed predicate not recorded, do not infer. Added allowlisted scalar observer diagnostics and fixed failure labels, both independent semantic runs collected even if one observation fails; comparison still requires both valid records and exact counters. No private logs/payloads or weakened gates. CI pending.

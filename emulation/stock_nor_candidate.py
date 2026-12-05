@@ -62,6 +62,21 @@ def component(profile,root,name,filename,raw):
     path=root/filename;path.write_bytes(raw)
     profile["components"][name]={"origin":"private","path":filename,"sha256":strict.digest(raw)}
 
+# Only fixed diagnostic labels and scalar, bounded public model counters may
+# enter CI logs. Never log vendor memory, payloads, private paths or raw logs.
+OBSERVATION_KEYS=set(GEOMETRY)|set(COUNTERS)|{"paused","unchanged","snapshot_api","snapshot_loaded"}
+SAFE_FAILURES={"NOR observation schema","NOR observer/snapshot state","NOR geometry changed",
+               "no demonstrated guest NOR array reads","last NOR read outside declared windows",
+               "NOR array read trace differs","NOR observation missing","native NOR report/log mismatch"}
+
+def safe_record(d):
+    if not isinstance(d,dict):return {}
+    return {k:v for k,v in d.items() if k in OBSERVATION_KEYS and
+            (type(v) is bool or type(v) is int and 0<=v<=0xffffffff)}
+
+def failure_code(exc):
+    return str(exc) if type(exc) is ValueError and str(exc) in SAFE_FAILURES else type(exc).__name__
+
 def observation(folder):
     p=folder/"exports/nor-candidate.json";log=folder/"renode.log"
     lab.require(p.is_file() and p.stat().st_size<=4096 and log.is_file() and log.stat().st_size<=32*1024*1024,"NOR observation missing")
@@ -94,11 +109,24 @@ def run(repo):
         lab.require(baseline["assets"]==candidate["assets"] and all(baseline["components"][k]==candidate["components"][k] for k in baseline["components"] if k!="strict.cs"),"unexpected comparison inputs")
         stock.emit(stage="stock-nor-derivation",status="diagnostic-only",changed_model_class="BlackwallNorReadWindow",frozen_class_sha256=FROZEN_SHA,candidate_class_sha256=CANDIDATE_SHA,board_unchanged=True,firmware_unchanged=True)
         if not strict.execute(repo,root,baseline,"nor-control-stock",require_guard=True):return 1
-        a=validate_record(observation(root/"nor-control-stock"),False)
-        stock.emit(stage="stock-nor-control",status="observed",**a)
-        if not strict.execute(repo,root,candidate,"nor-candidate-stock",require_guard=True):return 1
-        b=validate_record(observation(root/"nor-candidate-stock"),True)
-        stock.emit(stage="stock-nor-candidate",status="observed",**b)
+        # Collect both independent semantic runs even if one observation
+        # fails. Comparison still fails closed; no criterion is weakened.
+        observations=[]
+        for tag,prof,is_candidate in (("nor-control-stock",baseline,False),("nor-candidate-stock",candidate,True)):
+            if not strict.execute(repo,root,prof,tag,require_guard=True):
+                observations.append(None)
+                continue
+            try:
+                observed=observation(root/tag)
+                stock.emit(stage="stock-nor-observation",case=tag,status="observed",**safe_record(observed))
+                observations.append(validate_record(observed,is_candidate))
+            except (ValueError,KeyError,TypeError) as exc:
+                stock.emit(stage="stock-nor-observation",case=tag,status="failed",reason=failure_code(exc))
+                observations.append(None)
+        if any(x is None for x in observations):
+            stock.emit(stage="stock-nor-comparison",status="failed",reason="incomplete qualified observations")
+            return 1
+        a,b=observations
         stock.emit(stage="stock-nor-comparison",status="passed",**compare(a,b),
                    geometry_unchanged=True,guest_array_reads_verified=True,snapshot_import_used=False,
                    guest_restart_verified=False,full_board_promoted=False,physical_device_verified=False)
@@ -108,5 +136,5 @@ if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--blackwall",type=Path,required=True)
     try:sys.exit(run(p.parse_args().blackwall))
     except Exception as exc:
-        stock.emit(stage="stock-nor-comparison",status="failed",error_type=type(exc).__name__,physical_device_verified=False)
+        stock.emit(stage="stock-nor-comparison",status="failed",error_type=type(exc).__name__,reason=failure_code(exc),physical_device_verified=False)
         sys.exit(1)

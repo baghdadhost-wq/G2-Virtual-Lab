@@ -307,5 +307,18 @@
     "full_board_integrated": false,
     "physical_device_verified": false,
     "scope": "isolated candidate committed snapshot transfer, no guest firmware"
+  },
+  "stock_nor_candidate_attempt": {
+    "status": "failed",
+    "revision": "aa820a296caef17e672713a865232cb3335d2867",
+    "run": 47528042368,
+    "job": 145698885870,
+    "host_tests": 10,
+    "control_checks": 30,
+    "control_reserved_guard_zero": true,
+    "observation_error": "ValueError without detailed reason",
+    "candidate_executed": false,
+    "full_board_promoted": false,
+    "physical_device_verified": false
   }
 }

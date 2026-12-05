@@ -13,3 +13,8 @@ class StockNorCandidateTests(unittest.TestCase):
         with self.assertRaises(ValueError):n.validate_record(dict(a,array_reads=True),False)
     def test_reject_unqualified_source(self):
         with self.assertRaises(ValueError):n.replace_class(b"",b"",b"")
+
+    def test_safe_failure_reporting(self):
+        self.assertEqual(n.failure_code(ValueError("NOR geometry changed")),"NOR geometry changed")
+        self.assertEqual(n.failure_code(ValueError("private path /secret")),"ValueError")
+        self.assertEqual(n.safe_record({"array_reads":3,"paused":True,"secret":"private","array_bytes":"payload","last_array_address":-1}),{"array_reads":3,"paused":True})
