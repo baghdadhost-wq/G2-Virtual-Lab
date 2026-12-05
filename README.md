@@ -1,8 +1,8 @@
-# G2 Virtual Lab v1.1-alpha
+# G2 Virtual Lab v1.2-alpha
 
 Independent behavioral simulator for a future Faceclaw extension. No vendor firmware, FFS code or hardware control is included. A limited Faceclaw packet codec and per-lens pixel simulator are available in protocol.cjs (Node only). Browser preview is approximate; ACK, delay, battery and brightness are synthetic. The model deliberately allows stale frames after disconnect to expose recovery issues. It is not a test of physical power switching, optics, Arabic glyph fidelity or firmware safety.
 
-Open index.html beside core.js, or download standalone.html. Run `node test.cjs` and `node --test protocol.test.cjs advanced.test.cjs scene.test.cjs session.test.cjs browser-protocol.test.cjs scene-replay.test.cjs browser-replay.test.cjs animation.test.cjs drawing-extended.test.cjs` (no npm dependencies). CI runs the behavioral tests on push and pull request. To host the browser UI, enable GitHub Pages from main / (root) in Settings > Pages.
+Open index.html beside core.js, or download standalone.html. Run `node test.cjs` and `node --test protocol.test.cjs advanced.test.cjs scene.test.cjs session.test.cjs browser-protocol.test.cjs scene-replay.test.cjs browser-replay.test.cjs animation.test.cjs drawing-extended.test.cjs compressed-session.test.cjs` (no npm dependencies). CI runs the behavioral tests on push and pull request. To host the browser UI, enable GitHub Pages from main / (root) in Settings > Pages.
 
 ## Development
 See PLAN.md and HANDOFF.md. Preserve existing features and document actual test evidence. The public repository must never include vendor firmware, private logs, credentials or real personal recordings.
@@ -38,3 +38,6 @@ Recorded stock glyph pixels/kerning, integer TIME expressions and explicit anima
 
 ## v1.1 alpha
 Typed expressions, easing, animated clipping, LUT, line and rounded rectangle support; complete pinned upstream generated recording comparison in CI. Check actual test results. Not a live firmware bridge.
+
+## v1.2 alpha
+Node-only `CompressedSession` integrates persistent zlib into the dual-eye virtual session, with fragment fault injection and measured framed byte counters. Browser remains uncompressed. v1.1 complete upstream synthetic fixture comparisons passed. See docs/PROTOCOL.md and CI.

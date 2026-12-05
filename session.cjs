@@ -17,17 +17,21 @@ class Session{
  schedule(delay,fn){this.events.push({at:this.now+ms(delay),order:this.order++,fn})}
  advance(delta=0){const end=this.now+ms(delta);let count=0;for(;;){this.events.sort((a,b)=>a.at-b.at||a.order-b.order);const e=this.events[0];if(!e||e.at>end)break;need(++count<=100000,'event limit');this.events.shift();this.now=e.at;e.fn()}this.now=end;return this.status()}
  status(){const p=this.active||this.last;return {time:this.now,pending:!!this.active,transaction:p?{id:p.id,result:{...p.result}}:null,lenses:Object.fromEntries(SIDES.map(s=>{const l=this.lens(s);return [s,{online:l.online,ready:l.ready,available:l.available,epoch:l.epoch}]}))}}
- configure(side,fault={}){const l=this.lens(side);for(const k of Object.keys(fault))need(['delivery','ack','drop','dropAck','duplicate','corruptAck','reverseFragments'].includes(k),'unknown fault');
+ configure(side,fault={}){const l=this.lens(side);for(const k of Object.keys(fault))need(['delivery','ack','drop','dropAck','duplicate','corruptAck','reverseFragments','dropFragment','corruptFragment'].includes(k),'unknown fault');
   for(const k of ['delivery','ack'])if(fault[k]!==undefined)ms(fault[k]);
-  for(const k of ['drop','dropAck','duplicate','corruptAck','reverseFragments'])if(fault[k]!==undefined)need(typeof fault[k]==='boolean','invalid fault flag');
+  for(const k of ['drop','dropAck','duplicate','corruptAck','reverseFragments','dropFragment','corruptFragment'])if(fault[k]!==undefined)need(typeof fault[k]==='boolean','invalid fault flag');
   l.fault={...fault};
  }
- send(body,mask=3){
-  need(!this.active,'transaction in flight');need(body instanceof Uint8Array&&body.length>0,'empty command');need([1,2,3].includes(mask),'invalid lens mask');
-  const selected=SIDES.filter(s=>mask&s);for(const side of selected){const l=this.lens(side);need(l.online&&l.ready,'lens offline or resync required: '+side)}
-  const id=++this.serial,stream=id&255,message=id&65535,packets=encode(body,mask,stream,this.mtu),checksum=crc(body);
+ validateSend(body,mask){
+  need(!this.active,'transaction in flight');need(body instanceof Uint8Array&&body.length>0&&body.length<=65535,'invalid command length');need([1,2,3].includes(mask),'invalid lens mask');
+  const selected=SIDES.filter(s=>mask&s);for(const side of selected){const l=this.lens(side);need(l.online&&l.ready,'lens offline or resync required: '+side)}return selected;
+ }
+ send(body,mask=3){this.validateSend(body,mask);return this.submit(body,mask,encode(body,mask,(this.serial+1)&255,this.mtu))}
+ submit(body,mask,packets){
+  const selected=this.validateSend(body,mask);
+  const id=++this.serial,stream=id&255,message=id&65535,checksum=crc(body);
   const tx={id,stream,message,mask,size:body.length,checksum,epochs:{},result:{},executed:{},packets};
-  this.active=tx;this.record('send',{id,mask,packets:packets.length,bytes:body.length});
+  this.active=tx;this.record('send',{id,mask,packets:packets.length,bytes:body.length,wireBytes:packets.reduce((n,p)=>n+p.length,0)});
   for(const side of selected){const l=this.lens(side);tx.epochs[side]=l.epoch;tx.result[side]='pending';const f={...l.fault};l.fault={};const delay=f.delivery??10;
    this.schedule(delay,()=>this.deliver(tx,side,f));
    if(f.duplicate)this.schedule(delay+1,()=>this.deliver(tx,side,f));
@@ -40,7 +44,7 @@ class Session{
   if(f.drop){this.record('dropped',{id:tx.id,side});return}
   if(!(side in tx.executed)){
    let nack=false;
-   try{const rx=new Receiver();let decoded=null;const packets=f.reverseFragments?[...tx.packets].reverse():tx.packets;for(const p of packets){if(decoded)throw Error('extra record');decoded=rx.ingest(p)}need(decoded&&decoded.mask===tx.mask,'incomplete record');l.screen.apply(decoded.body)}
+   try{const decoded=this.decodeDelivery(tx,side,f);need(decoded&&decoded.mask===tx.mask&&decoded.body.length===tx.size&&crc(decoded.body)===tx.checksum,'incomplete or mismatched record');l.screen.apply(decoded.body)}
    catch(e){nack=true;this.record('execution-error',{id:tx.id,side,error:e.message})}
    tx.executed[side]=nack;this.record('executed',{id:tx.id,side,nack})
   }else this.record('duplicate-delivery',{id:tx.id,side});
@@ -48,6 +52,13 @@ class Session{
   const ack=makeAck({stream:tx.stream,message:tx.message,lens:side,size:tx.size,checksum:tx.checksum,nack:tx.executed[side]});
   if(f.corruptAck)ack[10]^=1;
   this.schedule(f.ack??20,()=>this.receiveAck(ack,tx.epochs[side],tx.id));
+ }
+ receiverFor(side){return new Receiver()}
+ decodeDelivery(tx,side,f){
+  const rx=this.receiverFor(side);let decoded=null;let packets=f.reverseFragments?[...tx.packets].reverse():[...tx.packets];
+  if(f.dropFragment)packets.splice(Math.floor(packets.length/2),1);
+  if(f.corruptFragment&&packets.length){const i=Math.floor(packets.length/2);packets[i]=packets[i].slice();packets[i][9]^=1}
+  try{for(const p of packets){if(decoded)throw Error('extra record');decoded=rx.ingest(p)}need(decoded,'incomplete record');return decoded}catch(e){rx.reset();throw e}
  }
  receiveAck(packet,epoch,transactionId){
   let parsed;try{parsed=parseAcks(packet)}catch(e){this.record('invalid-ack');return false}
