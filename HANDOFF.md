@@ -3,3 +3,6 @@ v1.5 adds independent bounded declarative app packages/catalog, one foreground a
 
 ## Extension branch checkpoint
 v1.6 development moved to `faceclaw-extended`, starting at 358ad01346cf73588b973c16e7f287b2dec2e888. Read the latest HANDOFF.md on that branch before continuing Faceclaw Extended. This main branch preserves the independent simulator. The overlay is GPL-3.0, applied to a clean exact upstream checkout, not a fork or installable IPA. CI run 47501876391; verify results directly. Do not change upstream or flash hardware.
+
+## Parallel development checkpoint
+Faceclaw-Extended now lives in https://github.com/baghdadhost-wq/Faceclaw-Extended. Lab v1.6 adds cross-check.cjs, cross-contract.test.cjs and peer compatibility workflow; exact peer pin 34ee941f75a55dfdde31b78dd58006f7e6de177a. Fresh Kotlin fixtures and wire vectors are intended to run in peer CI; inspect actual runs before claiming success. No hardware bridge or firmware changes. Next lab: actual per-eye routing compatibility and transport ACK/window model, alongside Extended Arabic and iOS work.

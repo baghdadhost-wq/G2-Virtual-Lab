@@ -1,6 +1,6 @@
 // Pinned upstream generated Kotlin fixtures are read outside the repository.
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{replayScene,unpack}=require('./scene-replay.cjs');
-const upstream=path.resolve(process.env.FACECLAW_REFERENCE,'../../..'),dir=path.join(upstream,'tests/fixtures/screen-recording');
+const upstream=path.resolve(process.env.FACECLAW_REFERENCE,'../../..'),dir=process.env.FACECLAW_FIXTURE_DIR||path.join(upstream,'tests/fixtures/screen-recording');
 const E=require(process.env.FACECLAW_REFERENCE),R=require(path.join(upstream,'tools/screen-recording-visualizer/recording.js'));
 const read=name=>fs.readFileSync(path.join(dir,name),'utf8');
 test('complete upstream opcode recording matches Kotlin expected pixels',()=>{

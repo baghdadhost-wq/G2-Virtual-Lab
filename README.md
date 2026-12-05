@@ -50,3 +50,6 @@ Private native frame interchange and browser import (native-lab.html). Fresh nat
 
 ## v1.5 alpha
 [App lab](app-lab.html) with bounded declarative virtual apps, paired virtual lifecycle and private checkpoint import/export. ASCII test font, no native code, FFS ABI or on-device application execution. See [requirements](docs/FEATURES.md).
+
+## v1.6 parallel development
+See [cross-repository qualification](docs/CROSS_REPO.md). Pinned Faceclaw Extended regression and fresh Kotlin fixture/wire interchange; no live device bridge.

@@ -10,3 +10,5 @@
 - [ ] Physical hardware acceptance, optical/thermal/battery tests and recovery validation before any flash.
 
 Never flash hardware from CI. No vendor images or secrets in the public repository. Simulated success is not hardware qualification.
+
+- [ ] Reciprocal cross-repository qualification: compare pinned peer committed fixtures and source constants in lab CI, freshly generated Kotlin fixtures and wire vectors in Extended CI. Verify runs, then update peer pins deliberately. Continue native/GATT emulation separately.

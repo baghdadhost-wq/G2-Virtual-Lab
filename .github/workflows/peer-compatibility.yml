@@ -1,0 +1,35 @@
+name: Faceclaw peer compatibility
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      peer_sha:
+        description: Exact trusted Faceclaw-Extended commit (blank uses recorded pin)
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare against exact Faceclaw Extended checkout
+        env:
+          CANDIDATE: ${{ inputs.peer_sha }}
+        run: |
+          set -euo pipefail
+          peer="${CANDIDATE:-$(node -p "require('./peer-pin.json').revision")}"
+          [[ "$peer" =~ ^[0-9a-f]{40}$ ]]
+          git init "$RUNNER_TEMP/faceclaw-peer"
+          git -C "$RUNNER_TEMP/faceclaw-peer" remote add origin https://github.com/baghdadhost-wq/Faceclaw-Extended.git
+          git -C "$RUNNER_TEMP/faceclaw-peer" fetch --depth 1 origin "$peer"
+          git -C "$RUNNER_TEMP/faceclaw-peer" checkout --detach FETCH_HEAD
+          node cross-check.cjs "$RUNNER_TEMP/faceclaw-peer" "$peer"
