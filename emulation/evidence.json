@@ -20,5 +20,24 @@
     ],
     "cfsr": 0,
     "hfsr": 0
+  },
+  "stock_rejection": {
+    "status": "passed",
+    "run": 47499071791,
+    "job": 145608739489,
+    "checks_passed": 29,
+    "checks_total": 29,
+    "scope": "unknown marker rejection; not successful normal boot"
+  },
+  "faceclaw38": {
+    "status": "passed",
+    "run": 47499071791,
+    "job": 145608739712,
+    "main_bytes": 3829832,
+    "main_sha256": "4118af85ebb8e634493a61a3ce4a62ae37451e17cea6d0b8b08465f29538dd8f",
+    "frame_matches_sram": true,
+    "scope": "main reset to stock fallback frame",
+    "full_boot_verified": false,
+    "physical_device_verified": false
   }
 }

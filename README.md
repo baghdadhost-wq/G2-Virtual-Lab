@@ -1,8 +1,8 @@
-# G2 Virtual Lab v0.8
+# G2 Virtual Lab v0.9
 
 Independent behavioral simulator for a future Faceclaw extension. No vendor firmware, FFS code or hardware control is included. A limited Faceclaw packet codec and per-lens pixel simulator are available in protocol.cjs (Node only). Browser preview is approximate; ACK, delay, battery and brightness are synthetic. The model deliberately allows stale frames after disconnect to expose recovery issues. It is not a test of physical power switching, optics, Arabic glyph fidelity or firmware safety.
 
-Open index.html beside core.js, or download standalone.html. Run `node test.cjs` and `node --test protocol.test.cjs advanced.test.cjs scene.test.cjs session.test.cjs browser-protocol.test.cjs` (no npm dependencies). CI runs the behavioral tests on push and pull request. To host the browser UI, enable GitHub Pages from main / (root) in Settings > Pages.
+Open index.html beside core.js, or download standalone.html. Run `node test.cjs` and `node --test protocol.test.cjs advanced.test.cjs scene.test.cjs session.test.cjs browser-protocol.test.cjs scene-replay.test.cjs browser-replay.test.cjs` (no npm dependencies). CI runs the behavioral tests on push and pull request. To host the browser UI, enable GitHub Pages from main / (root) in Settings > Pages.
 
 ## Development
 See PLAN.md and HANDOFF.md. Preserve existing features and document actual test evidence. The public repository must never include vendor firmware, private logs, credentials or real personal recordings.
@@ -29,3 +29,6 @@ Pinned public vendor stock 2.4 CDN source, hash checks and ephemeral ARM64 Black
 
 ## Native stock evidence (v0.8)
 Stock 2.4 normal virtual boot independently passed 33/33 checks. See [emulation/evidence.json](emulation/evidence.json). Negative stock and historical Faceclaw/38 main-reset workflows added; check Actions for actual outcomes. No physical hardware qualification.
+
+## Static recording browser (v0.9)
+Open [recording-lab.html](recording-lab.html) with the generated protocol-browser.js for local JSONL import or synthetic demo. Uses actual static scene interpreter and reports unsupported or unconfirmed commands. Native firmware evidence now includes stock rejection 29/29 and exact Faceclaw/38 main-reset fallback frame. Native execution and recording replay are separate; no live bridge or full Faceclaw compatibility.

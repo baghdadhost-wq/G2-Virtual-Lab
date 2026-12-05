@@ -24,3 +24,6 @@ A workflow submission is not boot evidence; only a successful returned audited r
 
 ## v0.8
 Stock normal scenario independently passed on GitHub ARM64 (run 47498450209, 33/33 semantic checks; official bundle 4,482,361 bytes). See evidence.json. New workflow tests the upstream unknown-marker rejection scenario and reconstructs a historical Faceclaw/38 candidate using pinned public g2flash source 845f665. The source advertises Faceclaw/38, but the resulting main binary must match Blackwall's separate exact size/SHA/vector pins before execution. No relaxed hash checks or flashing. Faceclaw audit accepts only versioned fresh execution, frame-to-stopped-SRAM equality and recorded zero fault/guard values. Scope is main-reset-to-stock-fallback frame, not full boot, custom HUD, or physical testing. No raw report/firmware is published. Check workflow logs for outcomes.
+
+## v0.9 verified results
+Run 47499071791 verified stock unknown boot marker rejection (29/29) and reconstructed exact Faceclaw/38 main image (3829832 bytes), executed main-reset fallback screen and confirmed stopped SRAM frame equality. See evidence.json. Not full boot, custom HUD or physical verification.
