@@ -224,7 +224,7 @@ def execute(root,model,raw):
         return parse_result(data,meta,mapped.read_bytes())
     finally:
         subprocess.run(["docker","rm","-f",name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=20,check=False)
-def run(blackwall,old,new,app):
+def run(blackwall,old,new,app,mode='startup'):
     blackwall=lab.check_upstream(blackwall);old=faceclaw.check_g2flash(old)
     new=checkout(new,P["g2flash_revision"]);app=checkout(app,P["app_revision"])
     lab.inspect_image();os.umask(0o077)
@@ -258,6 +258,14 @@ def run(blackwall,old,new,app):
             stage="display-profile-audit"
             display=display_profile_audit(model,reference,candidate)
             stock.emit(stage=stage,status="inventory-only" if display["all_anchors_equal"] else "blocked",**display)
+            if mode=="display":
+                stage="target-native-display"
+                try:
+                    from . import target_display
+                except ImportError:
+                    import target_display
+                return target_display.qualify(root,model,reference,candidate)
+            require(mode=="startup","invalid qualification mode")
             stage="baseline-native-startup"
             control=execute(root/"control",model,reference)
             stock.emit(stage=stage,status="passed" if control["passed"] else "failed",**control)
@@ -273,8 +281,9 @@ def main():
     parser=argparse.ArgumentParser()
     for name in ("blackwall","g2flash38","g2flash45","app"):
         parser.add_argument("--"+name,required=True,type=Path)
+    parser.add_argument('--mode',choices=['startup','display'],default='startup')
     a=parser.parse_args()
-    try:return run(a.blackwall,a.g2flash38,a.g2flash45,a.app)
+    try:return run(a.blackwall,a.g2flash38,a.g2flash45,a.app,a.mode)
     except Exception as e:
         stock.emit(stage="preflight",status="failed",error_type=type(e).__name__,full_boot_verified=False)
         return 1
