@@ -1,6 +1,9 @@
 import json
 import struct
 import unittest
+import tempfile
+from pathlib import Path
+import sys
 from emulation import target_firmware as t
 
 class TargetTests(unittest.TestCase):
@@ -42,4 +45,10 @@ class TargetTests(unittest.TestCase):
         self.assertIn("mapped read changed stopped CPU",r)
         compile(r,"<startup>","exec")
         with self.assertRaises(ValueError):t.startup_runtime("try:\n    pass\n",t.identity(self.raw()))
+    def test_native_console_pipe_stays_open_until_child_exits(self):
+        code="import select,sys; assert not select.select([sys.stdin],[],[],.1)[0]; print('console-open')"
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);log=root/"native.log"
+            self.assertEqual(t.native_console_run([sys.executable,"-c",code],root,log,3),0)
+            self.assertEqual(log.read_text().strip(),"console-open")
 if __name__=="__main__":unittest.main()

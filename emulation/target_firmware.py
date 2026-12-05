@@ -139,6 +139,18 @@ def parse_result(log,meta,mapped):
     require(all(type(d[k]) is int and d[k]>=0 for k in ("pc","instructions","cfsr","hfsr","memory_violations","guard_accesses","observer_dropped")) and type(d["held"]) is bool and type(d["paused"]) is bool,"native evidence types")
     passed=(d["held"] and d["paused"] and d["pc"]==P["hold_pc"] and d["instructions"]>0 and all(d[k]==0 for k in ("cfsr","hfsr","memory_violations","guard_accesses","observer_dropped")))
     return {**d,"loaded_sha256":digest(mapped),"passed":passed,"scope":"main reset to original activation hold","full_boot_verified":False,"physical_device_verified":False}
+def native_console_run(command,root,log,timeout):
+    # Match the pinned Blackwall runner: prevent EOF on the redirected console
+    # while the original guest is still executing.
+    read_fd,write_fd=os.pipe()
+    try:
+        with log.open("xb") as output:
+            result=subprocess.run(command,cwd=root,stdin=read_fd,stdout=output,
+                                  stderr=subprocess.STDOUT,timeout=timeout)
+        return result.returncode
+    finally:
+        os.close(read_fd);os.close(write_fd)
+
 def execute(root,model,raw):
     meta=identity(raw)
     root.mkdir(mode=0o700)
@@ -151,13 +163,13 @@ def execute(root,model,raw):
         (root/name).write_bytes(b"\xa5"*size)
     name="g2-target-"+uuid.uuid4().hex
     p=lab.PINS["renode"]
-    cmd=["docker","run","--rm","--name",name,"--pull","never","--platform",p["platform"],
+    cmd=["docker","run","--rm","-i","--name",name,"--pull","never","--platform",p["platform"],
          "--network","none","--memory","768m","--cpus","1","--pids-limit","128","--cap-drop","ALL",
          "--security-opt","no-new-privileges","--mount",f"type=bind,source={root},target=/work,readonly",
          "--mount",f"type=bind,source={root/'exports'},target=/work-output",
          p["image"],"--disable-gui","--console","-p","-e","quit","/work/probe.resc"]
     try:
-        code=stock.private_run(cmd,root,root/"native.log",240)
+        code=native_console_run(cmd,root,root/"native.log",240)
         log=root/"native.log"
         require(log.stat().st_size<=16*1024*1024,"native log bound")
         data=log.read_text(errors="replace")
@@ -170,7 +182,7 @@ def execute(root,model,raw):
                     kind=json.loads(line.split(" ",1)[1]).get("kind","unknown")
                     if isinstance(kind,str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}",kind):error_types.append(kind)
                 except (ValueError,AttributeError):pass
-        stock.emit(stage="native-diagnostics",candidate_sha256=meta["sha256"],exit_code=code,phases=phases,error_types=error_types,record_count=sum(line.startswith(MARKER) for line in data.splitlines()),compile_error="Could not compile" in data,monitor_error="There was an error executing" in data)
+        stock.emit(stage="native-diagnostics",candidate_sha256=meta["sha256"],exit_code=code,phases=phases,error_types=error_types,record_count=sum(line.startswith(MARKER) for line in data.splitlines()),compile_error="Could not compile" in data,monitor_error="There was an error executing" in data,native_trap=code==133,native_abort=code==134,oom_or_kill=code==137,native_segv=code==139,crash_marker=any(x in data for x in ("Fatal error","Native Crash Reporting","Trace/breakpoint trap","Stack overflow","Assertion failed")))
         require(code==0,"native process failed")
         require(digest((root/"main.bin").read_bytes())==meta["sha256"],"read-only input changed")
         mapped=root/'exports'/'mapped-main.bin'
