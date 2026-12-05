@@ -1,0 +1,26 @@
+name: S01 parallel hardware diagnostics
+on:
+  push:
+    branches: [main]
+    paths: ['emulation/ram_alias_probe.py','emulation/test_ram_alias_probe.py','emulation/timing_probe.py','emulation/test_timing_probe.py','.github/workflows/s01-parallel.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  independent:
+    strategy:
+      fail-fast: false
+      matrix:
+        probe: [ram_alias_probe, timing_probe]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate evidence gates
+        run: python3 -m unittest emulation.test_${{ matrix.probe }} -v
+      - name: Pull pinned ARM64 Renode
+        run: docker pull --platform linux/arm64 ghcr.io/hmmhmmhm/blackwall-renode@sha256:4f5f20c390e8c0d2b6336cdb708023cd2110e98ebaed9ae59f995bc057cbc0f8
+      - name: Run isolated native diagnostic
+        run: python3 emulation/${{ matrix.probe }}.py

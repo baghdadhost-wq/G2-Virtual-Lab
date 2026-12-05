@@ -25,7 +25,7 @@ nor_before=(int(cpu.PC.RawValue),int(cpu.ExecutedInstructions))
 nor_q=m['sysbus.guard'].Mspi1Config.Pio
 nor_w=nor_q.ArrayBacking
 nor_child=nor_w.AdditionalWindow
-nor_record=dict(paused=bool(m.IsPaused),array_reads=int(nor_q.ArrayReads),array_bytes=int(nor_q.ArrayBytesRead),last_array_address=int(nor_q.LastArrayAddress),primary_start=int(nor_w.Start),primary_length=int(nor_w.Length),secondary_start=int(nor_child.Start),secondary_length=int(nor_child.Length))
+nor_record=dict(paused=bool(m.IsPaused),array_reads=int(nor_q.ArrayReadTransfers),array_bytes=int(nor_q.ArrayBytesRead),last_array_address=int(nor_q.LastArrayAddress),primary_start=int(nor_w.Start),primary_length=int(nor_w.Length),secondary_start=int(nor_child.Start),secondary_length=int(nor_child.Length))
 nor_record['snapshot_api']=hasattr(nor_w,'SnapshotLoaded')
 nor_record['snapshot_loaded']=bool(nor_w.SnapshotLoaded or nor_child.SnapshotLoaded) if nor_record['snapshot_api'] else False
 nor_record['unchanged']=nor_before==(int(cpu.PC.RawValue),int(cpu.ExecutedInstructions)) and bool(m.IsPaused)
@@ -108,7 +108,6 @@ def run(repo):
         component(candidate,root,"strict.cs","nor-candidate-strict.cs",revised)
         lab.require(baseline["assets"]==candidate["assets"] and all(baseline["components"][k]==candidate["components"][k] for k in baseline["components"] if k!="strict.cs"),"unexpected comparison inputs")
         stock.emit(stage="stock-nor-derivation",status="diagnostic-only",changed_model_class="BlackwallNorReadWindow",frozen_class_sha256=FROZEN_SHA,candidate_class_sha256=CANDIDATE_SHA,board_unchanged=True,firmware_unchanged=True)
-        if not strict.execute(repo,root,baseline,"nor-control-stock",require_guard=True):return 1
         # Collect both independent semantic runs even if one observation
         # fails. Comparison still fails closed; no criterion is weakened.
         observations=[]

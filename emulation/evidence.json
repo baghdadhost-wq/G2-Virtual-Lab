@@ -320,5 +320,28 @@
     "candidate_executed": false,
     "full_board_promoted": false,
     "physical_device_verified": false
+  },
+  "stock_nor_retry": {
+    "status": "failed",
+    "revision": "cfffc0aad4d0c930d84d76835a6ed5bc5fe3456c",
+    "run": 47528324532,
+    "job": 145699716173,
+    "host_tests": 11,
+    "control_checks": 30,
+    "reason": "FileExistsError: duplicate reference execution in retry wrapper; observer also used nonexistent ArrayReads instead of public ArrayReadTransfers; corrected both, candidate not yet executed",
+    "physical_device_verified": false
+  },
+  "mpu_privilege": {
+    "status": "passed",
+    "revision": "4f4b3f946e50a551df591fd6011a00ed784b8042",
+    "run": 47528243417,
+    "job": 145699466629,
+    "host_tests": 3,
+    "cases": 6,
+    "denied_exception": 4,
+    "cfsr": 130,
+    "mmfar": 536875008,
+    "target_unchanged": true,
+    "physical_device_verified": false
   }
 }

@@ -41,3 +41,5 @@ MPU data permissions passed both isolated native cases (47527136822). Added sepa
 MPU XN passed native synthetic cases (47527385531). NOR snapshot candidate now explicitly uses later public upstream class from same pinned revision, separate from frozen board class. Fresh-process component tests do not establish physical persistence or guest controller behavior.
 
 Isolated candidate NOR restored 8192/8192 synthetic bytes across fresh Renode processes (47527752885, 74 component checks). Added separate stock boot comparison with same board, guard, images and one reviewed NOR class substitution; not a full-board promotion or actual guest persistence proof.
+
+Parallel S01 diagnostics and physical evidence ledger added; reference aliases share backing, security state and physical timing remain unqualified. Stock NOR comparison retry fixes duplicate control and incorrect public counter name only.

@@ -103,3 +103,6 @@ Stock NOR candidate run 47528042368 was still running at the checkpoint, host pr
 
 ## S01 stock NOR comparison failure retained
 Actual 47528042368 / 145698885870: 10 host tests passed, control stock boot 30/30 and reserved guard zero. Observation ValueError stopped before candidate; exact failed predicate not recorded, do not infer. Added allowlisted scalar observer diagnostics and fixed failure labels, both independent semantic runs collected even if one observation fails; comparison still requires both valid records and exact counters. No private logs/payloads or weakened gates. CI pending.
+
+## S01 parallel lanes
+Stock NOR retry 47528324532 failed after 30/30 control with FileExistsError caused by duplicate control call; corrected duplicate and nonexistent ArrayReads property to pinned ArrayReadTransfers. Same acceptance gates. Added independent ARM64 matrix (fail-fast false) for alias backing and virtual cadence, and physical evidence ledger docs/S01_PHYSICAL_EVIDENCE.md. Alias addresses derived from Ambiq v1.1 table 4; no extra backing, no TrustZone claim. Cadence checks 10/167 configured MIPS only, not MHz. No production board/FW changes. Actual results pending; S01 active.
