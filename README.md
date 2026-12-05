@@ -56,3 +56,6 @@ See [cross-repository qualification](docs/CROSS_REPO.md). Pinned Faceclaw Extend
 
 ## v1.7 Arabic layout contract
 Eight independent synthetic cases for contextual forms, combining marks, mixed numbers/Latin and mirrored punctuation. Both virtual lenses render UTF-8 codepoint signatures; peer CI supplies compiled RTL output for comparison. This tests order and transport, not font shape or optical legibility.
+
+## Integration audit (2026-12-05)
+See [PLAN.md](PLAN.md) for verified milestones and remaining live integration gaps. Exact fresh pair: app `5f5979aa349dda1e0c48deb0c5ffbe846efa6e33` and lab `a18f8071312f5e64bd80dee2834f29fb0e53321e`, 14/14 in [app CI](https://github.com/baghdadhost-wq/Faceclaw-Extended/actions/runs/47511830466). Offline native frame interchange and virtual sessions/apps already exist; the live SessionLink/GATT and firmware bridges are not implemented. The historical sections above describe their respective version scopes.

@@ -1,26 +1,25 @@
-# Development plan
-- [x] Initial independent behavioral simulator and Arabic browser UI.
-- [x] Pin Faceclaw revision; document first wire subset, lens targeting, compression limits and ACK structure.
-- [ ] Extend independent protocol adapter and pixel-level reference tests (uncompressed and compressed transport, clear/RLE/PRESENT and image cache implemented; static cached fonts/surfaces/root lists implemented; static scene recording replay and browser import implemented; recorded stock glyphs, integer TIME expressions and selected differential reference tests added; float/easing/animated clips and remaining static opcodes implemented; full upstream fixture comparisons verified (v1.1 run 47500161423); private native framebuffer interchange added; live bridge pending). Distinguish simulated results from hardware evidence.
-- [ ] Simulate GATT/session transport (deterministic record-level session, per-lens epochs, ACKs, reconnect and browser view implemented; persistent compression integrated with per-lens decoders in Node; actual GATT handshake, pipelining and upstream session comparisons pending).
-- [ ] Qualify pinned stock/custom firmware in Renode with Blackwall/g2emu (profile pins, preflight and synthetic Cortex-M55 CI added; official stock source pinned; stock normal boot verified 33/33; negative stock verified 29/29 and exact Faceclaw/38 main-reset fallback frame verified). Verify real boot/resource bounds separately.
-- [ ] Run integration and fault injection CI (native framebuffer interchange verified 165888/165888 pixels in run 47500674262). Record supported/unsupported operations and reports.
-- [ ] Design FFS-inspired features from behavioral requirements; no copied FFS implementation (v1.4 independent requirements and virtual monocular/brightness/capture/input prototype; declarative app runtime and paired virtual display lifecycle implemented in v1.5; native app execution and physical transport pending).
-- [ ] Develop separate Faceclaw extension branches; preserve upstream functions, use explicit opt-in controls, test rollback. First companion overlay on `faceclaw-extended` (v1.6); native build and hardware pending.
-- [ ] Physical hardware acceptance, optical/thermal/battery tests and recovery validation before any flash.
+# Development plan — audited scope (2026-12-05)
 
-Never flash hardware from CI. No vendor images or secrets in the public repository. Simulated success is not hardware qualification.
+Do not rebuild verified milestones. Exact evidence is retained in emulation/evidence.json and the hub Integration Audit. A check mark closes only the stated scope, not real hardware or a complete emulator.
 
-- [ ] Reciprocal cross-repository qualification: compare pinned peer committed fixtures and source constants in lab CI, freshly generated Kotlin fixtures and wire vectors in Extended CI. Verify runs, then update peer pins deliberately. Continue native/GATT emulation separately.
+## Verified existing components
+- [x] Independent behavioral simulator and browser UI.
+- [x] Pinned wire subset, lens targeting, compression limits and ACK structure; protocol, SceneScreen, image and glyph caches, surfaces, root lists, drawing, expressions, animation, recorded scene replay and browser import. Full pinned upstream fixture comparisons passed in 47500161423. Latest behavioral 47511773516 (201/204, 3 peer-only skips; 4/4 reference), no failures.
+- [x] Record-level virtual session, per-lens epochs, ACK, deterministic faults and reconnect; persistent zlib via CompressedSession. This does not implement a Bluetooth GATT server.
+- [x] Cortex-M55 CPU smoke and pinned stock 2.4.0.24 normal boot (33/33, 47498450209), unknown marker rejection (29/29, 47499071791); exact Faceclaw/38 main-reset fallback frame (47499071791). Not full custom boot or arbitrary firmware.
+- [x] Private offline native framebuffer interchange (165888/165888 pixels, 47500674262) via SceneScreen and CompressedSession. No live link or physical lens identity.
+- [x] Lab-only FeatureLab virtual independent blanking, brightness, depth coordinates, capture and gestures; AppLab bounded declarative ABI/lifecycle, recovery/checkpoint. No electrical/optical or native app claim.
+- [x] Fresh reciprocal contract against app 5f5979aa349dda1e0c48deb0c5ffbe846efa6e33 with lab a18f8071312f5e64bd80dee2834f29fb0e53321e: 14/14, zero skips/failures in 47511830466 / 145648636456. Covers fresh Kotlin recordings, packet framing, compressed decoding, Arabic order/wrap/teleprompter visual spans and companion logical ACK/window policy including ordered replay. Direct app ingress test passed as part of Kotlin; no real radio proof.
+- [x] Original Faceclaw overlay migrated to separate app repo; do not reapply branch faceclaw-extended (only one old overlay commit beyond common base, already integrated).
 
-- [ ] H004 evidence hardening: validate wrap contract in standalone mode and require exact-checkout compiled modules in fresh cross-check; await fresh pair CI before marking qualification.
+## Open, nonduplicative tasks
+- [ ] H015: live host virtual SessionLink adapter to lab record/session engine. Reuse real Kotlin SessionLink interface, existing FakeLink tests and Session/CompressedSession rather than inventing another codec. Explicit bounded discovery, GATT service/characteristic/notification and handshake state, disconnect/fault recovery; no real BLE impersonation or bypass of auth. Validate real companion session exchanging frames with lab. A host adapter is not full RF or a phone peripheral.
+- [ ] H016: live firmware bridge. Reuse Blackwall/Renode pinned scenarios and native-frame parser; determine supported execution/control and framebuffer readback APIs, then bounded synchronous bidirectional live commands/events with provenance and reset. No unverified arbitrary firmware or private artifact publication. Offline snapshot parity stays verified.
+- [ ] H017: identify and qualify missing virtual peripherals/resource bounds and custom firmware boot scenarios; use documented supported interfaces and measured evidence, not assumed full electronics.
+- [ ] H006: native Arabic mark positioning and actual font raster/bitmap parity (not synthetic signatures).
+- [ ] H007: verified device capability handshake; integrate companion-policy semantics in live adapter where appropriate. ACK model and ordered policy differential already verified, not proof of physical independent eye control.
+- [ ] H008/H009/H010: companion opt-in per-eye presentation and restore, depth/brightness, Slides and native local app runtime; existing virtual feature and declarative app prototypes must be reused.
+- [ ] H012/H013: remaining capture/audio/RPC privacy, native/GATT, signed install, physical acceptance, optical/thermal/battery and recovery tests.
+- [ ] H014 deferred: two-phone emulator, only after core complete and explicit user direction.
 
-- [ ] H007: independent bounded virtual ACK window and per-lane failure/rebuild model added; verify CI and compare actual companion session policy before integration.
-
-- [ ] H006: six additional mark ordering cases; verify compiled peer and inspect actual font coverage before claiming readable Arabic.
-
-- [ ] H007 companion-policy differential contract: standalone tests and fresh Kotlin ACK outcome comparisons; actual relay ingress/ordered recovery still separate.
-
-- [ ] Teleprompter contextual line and logical token position comparison, fresh peer CI required.
-
-- [ ] H007 ordered retirement/replay differential evidence; fresh producer and ingress tests required.
+No automatic flash, release, vendor images, secrets or private captures in public repositories. Simulated success is not hardware qualification. Keep peer pins exact; historical committed-recording mode and fresh mode have distinct scopes. 
