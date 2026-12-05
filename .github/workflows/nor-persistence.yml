@@ -1,0 +1,32 @@
+name: Isolated NOR fresh-process persistence
+on:
+  push:
+    branches: [main]
+    paths: ['emulation/nor_persistence_probe.py','emulation/test_nor_persistence_probe.py','emulation/nor_window_probe.py','.github/workflows/nor-persistence.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stock:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check acquisition and sanitization tests
+        run: python3 -m unittest emulation.test_nor_persistence_probe emulation.test_nor_window_probe -v
+      - name: Fetch pinned public emulator source
+        run: |
+          git init "$RUNNER_TEMP/blackwall-stock-src"
+          git -C "$RUNNER_TEMP/blackwall-stock-src" remote add origin https://github.com/hmmhmmhm/blackwall.git
+          git -C "$RUNNER_TEMP/blackwall-stock-src" fetch --depth 1 origin f8f632ae0a8e6146dfbbe6279b440ac8c82ccefa
+          git -C "$RUNNER_TEMP/blackwall-stock-src" checkout --detach FETCH_HEAD
+          python3 emulation/lab.py check-upstream "$RUNNER_TEMP/blackwall-stock-src"
+      - name: Pull pinned ARM64 Renode
+        run: docker pull --platform linux/arm64 ghcr.io/hmmhmmhm/blackwall-renode@sha256:4f5f20c390e8c0d2b6336cdb708023cd2110e98ebaed9ae59f995bc057cbc0f8
+      - name: Test isolated candidate across separate Renode processes
+        run: |
+          # Root owns the isolated temp directory for upstream's cap-drop ALL Docker mounts.
+          # Do not pass GitHub token, environment secrets, or upload any artifacts.
+          sudo -H env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root PYTHONDONTWRITEBYTECODE=1 python3 emulation/nor_persistence_probe.py --blackwall "$RUNNER_TEMP/blackwall-stock-src"

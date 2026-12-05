@@ -37,3 +37,5 @@ Frozen NOR storage component passed 37 checks (47526569224); component-only, not
 M55 architectural synthetic smoke passed (47526859034). New MPU read-only/write diagnostic checks actual guest access and exception; it is separate from physical MPU, full G2 protection and board timing.
 
 MPU data permissions passed both isolated native cases (47527136822). Added separate guest execute-allowed/XN comparison; no full-board or physical qualification.
+
+MPU XN passed native synthetic cases (47527385531). NOR snapshot candidate now explicitly uses later public upstream class from same pinned revision, separate from frozen board class. Fresh-process component tests do not establish physical persistence or guest controller behavior.

@@ -261,5 +261,29 @@
     },
     "scope": "synthetic privileged read-only/read-write MPU region, eight reported MPU regions; not complete MPU or physical G2",
     "physical_device_verified": false
+  },
+  "mpu_execute": {
+    "status": "passed",
+    "revision": "342c6f1ee29aa0859144a536efa9d2557af6b4a7",
+    "run": 47527385531,
+    "job": 145696841887,
+    "host_tests": 2,
+    "cases": 4,
+    "execute_allowed": {
+      "return_value": 42,
+      "cfsr": 0,
+      "hfsr": 0,
+      "elf_sha256": "4b9704d6243053c11114107f58d382b43c050cb8c736e6f1cb01545b4d41f185"
+    },
+    "execute_never": {
+      "exception": 4,
+      "cfsr": 1,
+      "hfsr": 0,
+      "return_value": 0,
+      "code_unchanged": true,
+      "elf_sha256": "b6a4820cfd40073a62527b988031a6634832f1edbdd18d79bfd4afb412fd2195"
+    },
+    "scope": "isolated synthetic privileged MPU data and execute permissions; not complete MPU or physical G2",
+    "physical_device_verified": false
   }
 }
