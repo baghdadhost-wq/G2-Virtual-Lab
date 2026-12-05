@@ -10,3 +10,5 @@ Fresh mode now fails if either compiled Arabic module is missing or outside the 
 H007 ACK ledger uses the existing parser for a primary ACK plus up to three preceding successes. Four outstanding records per lens is a conservative chosen simulation bound, not a claim about the actual G2 firmware window. Existing Session unchanged.
 
 Extended Arabic and Hebrew marks are included; this guards codepoint order and joining, not mark positioning in real glyph rasters.
+
+H007: new companion-policy reference separate from conservative independent virtual window: message ID zero, logical required lens bitmask, positive CRC/length checks, NACK retry state, write/ACK progress deadline, private message admission. Standalone tests added; fresh cross-check now requires Kotlin-generated policy outcomes in existing cross-wire artifact. Relay ingress/address and ordered replay are not modeled by this limited reference. No live BLE or physical capabilities.

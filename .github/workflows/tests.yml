@@ -11,7 +11,7 @@ jobs:
         with:
           node-version: '22'
       - run: node test.cjs
-      - run: node --test protocol.test.cjs advanced.test.cjs scene.test.cjs session.test.cjs ack-window.test.cjs browser-protocol.test.cjs scene-replay.test.cjs browser-replay.test.cjs animation.test.cjs drawing-extended.test.cjs compressed-session.test.cjs native-frame.test.cjs features.test.cjs browser-features.test.cjs apps.test.cjs browser-apps.test.cjs arabic-contract.test.cjs
+      - run: node --test protocol.test.cjs advanced.test.cjs scene.test.cjs session.test.cjs ack-window.test.cjs companion-ack-policy.test.cjs browser-protocol.test.cjs scene-replay.test.cjs browser-replay.test.cjs animation.test.cjs drawing-extended.test.cjs compressed-session.test.cjs native-frame.test.cjs features.test.cjs browser-features.test.cjs apps.test.cjs browser-apps.test.cjs arabic-contract.test.cjs
       - run: python3 -m unittest emulation.test_native_frame -v
       - run: node build-browser.cjs --check
       - run: node --check protocol.cjs

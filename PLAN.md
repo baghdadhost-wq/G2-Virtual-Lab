@@ -18,3 +18,5 @@ Never flash hardware from CI. No vendor images or secrets in the public reposito
 - [ ] H007: independent bounded virtual ACK window and per-lane failure/rebuild model added; verify CI and compare actual companion session policy before integration.
 
 - [ ] H006: six additional mark ordering cases; verify compiled peer and inspect actual font coverage before claiming readable Arabic.
+
+- [ ] H007 companion-policy differential contract: standalone tests and fresh Kotlin ACK outcome comparisons; actual relay ingress/ordered recovery still separate.
