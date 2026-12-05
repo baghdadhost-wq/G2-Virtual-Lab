@@ -1,0 +1,34 @@
+name: Faceclaw Extended overlay
+on:
+  push:
+    branches: [faceclaw-extended]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  overlay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch exact upstream revision
+        run: |
+          git init "$RUNNER_TEMP/faceclaw"
+          git -C "$RUNNER_TEMP/faceclaw" remote add origin https://github.com/jimrandomh/faceclaw.git
+          git -C "$RUNNER_TEMP/faceclaw" fetch --depth 1 origin 9d8d25092fed24c700c5b55da09f3251a8a2090e
+          git -C "$RUNNER_TEMP/faceclaw" checkout --detach FETCH_HEAD
+          node extensions/faceclaw/apply.cjs "$RUNNER_TEMP/faceclaw"
+          git -C "$RUNNER_TEMP/faceclaw" diff --check
+      - name: Run upstream and extension TypeScript tests
+        run: |
+          cd "$RUNNER_TEMP/faceclaw"
+          npm ci
+          npm test
+      - name: Verify repeated patch is refused
+        run: |
+          if node extensions/faceclaw/apply.cjs "$RUNNER_TEMP/faceclaw"; then exit 1; fi
