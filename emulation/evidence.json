@@ -419,5 +419,42 @@
     "guest_restart_verified": false,
     "full_board_promoted": false,
     "physical_device_verified": false
+  },
+  "stock_alias_candidate": {
+    "status": "passed",
+    "revision": "f1c67cfec48ad036461620040f462f21666b87d7",
+    "run": 47530523375,
+    "job": 145706431190,
+    "host_tests": 9,
+    "control_checks": 30,
+    "candidate_checks": 30,
+    "extra_backing_bytes": 0,
+    "reserved_guard_zero": true,
+    "candidate_sha256": "7b050153cd0125aebaf67ce50635eb9a1e7954fad8a59b2c054b30e3c2e44614",
+    "trustzone_permissions_verified": false,
+    "full_board_promoted": false,
+    "physical_device_verified": false
+  },
+  "nor_controller": {
+    "status": "passed",
+    "revision": "f1c67cfec48ad036461620040f462f21666b87d7",
+    "run": 47530523382,
+    "job": 145706431291,
+    "host_tests": 9,
+    "cases": [
+      {
+        "committed_bytes": 7,
+        "retained_after_reset": true
+      },
+      {
+        "committed_bytes": 0,
+        "pending_cancelled": true
+      }
+    ],
+    "cfsr": 0,
+    "hfsr": 0,
+    "guards": 0,
+    "guest_mmio_verified": false,
+    "physical_device_verified": false
   }
 }

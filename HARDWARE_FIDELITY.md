@@ -45,3 +45,5 @@ Isolated candidate NOR restored 8192/8192 synthetic bytes across fresh Renode pr
 Parallel S01 diagnostics and physical evidence ledger added; reference aliases share backing, security state and physical timing remain unqualified. Stock NOR comparison retry fixes duplicate control and incorrect public counter name only.
 
 Parallel timing/alias/identity CI passed 47529095014. Stock NOR read comparison passed 47528779271. New independent full stock boot alias diagnostic and frozen controller host-MMIO program/reset diagnostic are evidence-only, not production changes or measured physical parity.
+
+Stock shared alias boot and host-driven frozen MSPI completion/reset passed (47530523375, 47530523382). Guest-driven synthetic MSPI and SysTick ISR timing probes added independently; physical timing, TrustZone and original guest persistence remain open.
