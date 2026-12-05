@@ -96,6 +96,40 @@ def anchors(startup,reference):
     return sorted(addresses)
 def incompatible(reference,candidate,addresses):
     return [x for x in addresses if reference[x-BASE:x-BASE+16]!=candidate[x-BASE:x-BASE+16]]
+def display_profile_audit(model,reference,candidate):
+    # Conservative inventory of addresses in the pinned 38 touch/wake profile.
+    # These are *observations*, not proof of ABI or a new 45 profile. Never
+    # rebind a hash or old injected hook to a different image automatically.
+    p=json.loads(model["touch-profile.json"])
+    require(p.get("main_sha256")==digest(reference) and
+            p["wake"]["raw_sha256"]==digest(reference),"reference touch profile identity")
+    points={}
+    def visit(node,path):
+        for key,value in node.items():
+            name=path+"."+key
+            if isinstance(value,dict):
+                visit(value,name)
+            elif type(value) is int and BASE<=value<BASE+len(reference):
+                points[name]=value&~1
+    visit(p,"touch")
+    runtime=model["run.py"].decode("utf-8")
+    match=re.findall(r"for tag,address in (\[\(60,0x[0-9a-f]+\).*?\]):trace\.Watch\(tag,address\)",runtime)
+    require(len(match)==1,"missing reviewed private hook observations")
+    hooks=re.findall(r"\((\d+),(0x[0-9a-f]+)\)",match[0])
+    require(len(hooks)==5 and [int(k) for k,_ in hooks]==list(range(60,65)),"unknown private hook observations")
+    points.update({"runtime.hook-"+key:int(pc,16) for key,pc in hooks})
+    require(len(points)>=50,"incomplete touch profile inventory")
+    changes=[]
+    for name,pc in sorted(points.items()):
+        i=pc-BASE
+        require(i>=0 and i+16<=len(reference),"reference code anchor out of bounds")
+        if i+16>len(candidate) or reference[i:i+16]!=candidate[i:i+16]:
+            changes.append({"point":name,"address":hex(pc)})
+    return {"profile":"faceclaw38-touch-wake","points":len(points),
+            "matched":len(points)-len(changes),"changed":changes,
+            "all_anchors_equal":not changes,"candidate_profile_approved":False,
+            "native_display_tested":False}
+
 def startup_runtime(startup,meta):
     length="memory_policy=BlackwallMemoryPolicy(m,m['sysbus.cpu'],m['sysbus.main'],m['sysbus.itcm'],3829832)"
     require(startup.count(length)==1 and startup.count("    e.StartAll()\n")==1,"unexpected memory/start anchor")
@@ -221,6 +255,9 @@ def run(blackwall,old,new,app):
             ok=not mismatches and meta["reset_vector"]==refmeta["reset_vector"]
             stock.emit(stage=stage,status="passed" if ok else "blocked",anchors=len(points),matched=len(points)-len(mismatches),mismatch_addresses=[hex(x) for x in mismatches],reset_equal=meta["reset_vector"]==refmeta["reset_vector"],candidate_executed=False)
             if not ok:return 1
+            stage="display-profile-audit"
+            display=display_profile_audit(model,reference,candidate)
+            stock.emit(stage=stage,status="inventory-only" if display["all_anchors_equal"] else "blocked",**display)
             stage="baseline-native-startup"
             control=execute(root/"control",model,reference)
             stock.emit(stage=stage,status="passed" if control["passed"] else "failed",**control)

@@ -51,4 +51,20 @@ class TargetTests(unittest.TestCase):
             root=Path(folder);log=root/"native.log"
             self.assertEqual(t.native_console_run([sys.executable,"-c",code],root,log,3),0)
             self.assertEqual(log.read_text().strip(),"console-open")
+    def test_display_profile_never_approves_other_image(self):
+        raw=struct.pack("<II",t.P["stack"],t.BASE+9)+bytes(1024)
+        profile={"main_sha256":t.digest(raw),"wake":{"raw_sha256":t.digest(raw)}}
+        profile["points"]={"code-"+str(i):t.BASE+16+i*16 for i in range(50)}
+        runtime="for tag,address in [(60,0x438010),(61,0x438020),(62,0x438030),(63,0x438040),(64,0x438050)]:trace.Watch(tag,address)"
+        model={"touch-profile.json":json.dumps(profile).encode(),"run.py":runtime.encode()}
+        same=t.display_profile_audit(model,raw,raw)
+        self.assertEqual(same["points"],55)
+        self.assertTrue(same["all_anchors_equal"])
+        self.assertFalse(same["candidate_profile_approved"])
+        changed=bytearray(raw);changed[16]=1
+        result=t.display_profile_audit(model,raw,bytes(changed))
+        self.assertFalse(result["all_anchors_equal"])
+        self.assertEqual(result["changed"],[{"point":"runtime.hook-60","address":"0x438010"},{"point":"touch.points.code-0","address":"0x438010"}])
+        self.assertFalse(result["native_display_tested"])
+        with self.assertRaises(ValueError):t.display_profile_audit(model,raw[1:],raw)
 if __name__=="__main__":unittest.main()
