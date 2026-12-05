@@ -81,6 +81,7 @@ erase_record('reset')
 advance(1000)
 erase_record('later')
 """
+ERASE_CANCEL_DRIVER=ERASE_DRIVER.replace("advance(1000)\nerase_record('completed')\n","")
 TICK_DRIVER="""import json
 from System import Console
 from Antmicro.Renode.Core import EmulationManager
@@ -123,7 +124,7 @@ def assess_cancel(out):
         prev=x["instructions"]
     result.update(guest_mmio_verified=True,guest_phases=4,original_firmware_verified=False)
     return result
-def assess_erase(out):
+def assess_erase(out,cancel=False):
     # Earlier program must have completed and been observed before erase.
     base=rows(out,nc.MARK)
     lab.require(len(base)==2,"program precondition")
@@ -137,12 +138,12 @@ def assess_erase(out):
         lab.require(set(x)=={"phase","ack","fault","instructions"} and x["phase"]==x["ack"]==n and x["fault"]==0 and type(x["instructions"]) is int and x["instructions"]>prev,"erase guest command evidence")
         prev=x["instructions"]
     rows_erase=rows(out,b"G2_GUEST_ERASE ")
-    lab.require([x.get("phase") for x in rows_erase]==["pending","completed","reset","later"],"erase phases")
+    lab.require([x.get("phase") for x in rows_erase]==(["pending","reset","later"] if cancel else ["pending","completed","reset","later"]),"erase phases")
     for x in rows_erase:
         lab.require(set(x)=={"phase","starts","completions","busy","wel","sector_non_ff","neighbors","guards","cfsr","hfsr"} and x["guards"]==x["cfsr"]==x["hfsr"]==0 and x["neighbors"]==[17,34,51,68,85,102,119,136],"erase guard/neighbor evidence")
-        expected=(1,0,True,True,7) if x["phase"]=="pending" else (1,1,False,False,0) if x["phase"]=="completed" else (0,0,False,False,0)
+        expected=(1,0,True,True,7) if x["phase"]=="pending" else (1,1,False,False,0) if x["phase"]=="completed" else (0,0,False,False,7 if cancel else 0)
         lab.require(tuple(x[k] for k in ("starts","completions","busy","wel","sector_non_ff"))==expected,"erase completion or content mismatch")
-    return dict(passed=True,guest_mmio_verified=True,sector_bytes=4096,neighbor_samples=8,guest_phases=12,physical_device_verified=False,original_firmware_verified=False)
+    return dict(passed=True,guest_mmio_verified=True,sector_bytes=4096,cancel_pending_erase=cancel,neighbor_samples=8,guest_phases=12,physical_device_verified=False,original_firmware_verified=False)
 def assess_switch(out):
     r=rows(out,TICK_MARK)
     lab.require(len(r)==4 and [x.get("rate") for x in r]==[10,167,10,167],"rate transition evidence")
@@ -162,12 +163,12 @@ def assess_switch(out):
 def monitor(repo,clang,lld,case,rate=10):
     with tempfile.TemporaryDirectory(prefix="g2-guest-hw-") as folder:
         root=Path(folder);root.chmod(0o755)
-        if case in ("nor","nor-cancel","nor-erase"):
+        if case in ("nor","nor-cancel","nor-erase","nor-erase-cancel"):
             board=(repo/"models/stock24/board.repl").read_bytes()
             lab.require(board_audit.git_blob_sha(board)==board_audit.BOARD_PINS["stock24"],"board identity")
             (root/"strict.cs").write_bytes(nw.source(repo,"models/stock24/strict.cs"))
-            driver={"nor":GUEST_SETUP,"nor-cancel":CANCEL_DRIVER,"nor-erase":ERASE_DRIVER}[case]
-            include="include @/work/strict.cs\n";fixture="guest_nor_erase_fixture.c" if case=="nor-erase" else "guest_nor_fixture.c"
+            driver={"nor":GUEST_SETUP,"nor-cancel":CANCEL_DRIVER,"nor-erase":ERASE_DRIVER,"nor-erase-cancel":ERASE_CANCEL_DRIVER}[case]
+            include="include @/work/strict.cs\n";fixture="guest_nor_erase_fixture.c" if case in ("nor-erase","nor-erase-cancel") else "guest_nor_fixture.c"
         else:
             raw=(lab.ROOT/"emulation/smoke.repl").read_text()
             raw,n=re.subn(r"(?m)^    PerformanceInMips: [0-9]+$",f"    PerformanceInMips: {rate}",raw)
@@ -187,7 +188,7 @@ def monitor(repo,clang,lld,case,rate=10):
             lab.require(p.returncode==0 and not any(x in out for x in (b"There was an error executing",b"This machine has aborted",b"Could not compile")),"native guest harness")
             if case=="nor":report=assess_nor(out)
             elif case=="nor-cancel":report=assess_cancel(out)
-            elif case=="nor-erase":report=assess_erase(out)
+            elif case in ("nor-erase","nor-erase-cancel"):report=assess_erase(out,case=="nor-erase-cancel")
             elif case=="systick-switch":report=assess_switch(out)
             else:report=assess_tick(out,rate)
             report["elf_sha256"]=hashlib.sha256((root/"fixture.elf").read_bytes()).hexdigest()
@@ -202,7 +203,7 @@ def run(repo,clang,lld,case):
     stock.emit(stage="guest-hardware",status="passed",case=case,results=result,compiler=compiler,physical_device_verified=False)
     return 0
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--blackwall",type=Path,required=True);p.add_argument("--clang",type=Path,required=True);p.add_argument("--lld",type=Path,required=True);p.add_argument("--case",choices=("nor","systick","nor-cancel","nor-erase","systick-switch"),required=True);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--blackwall",type=Path,required=True);p.add_argument("--clang",type=Path,required=True);p.add_argument("--lld",type=Path,required=True);p.add_argument("--case",choices=("nor","systick","nor-cancel","nor-erase","systick-switch","nor-erase-cancel"),required=True);a=p.parse_args()
     try:sys.exit(run(a.blackwall,a.clang,a.lld,a.case))
     except Exception as exc:
         stock.emit(stage="guest-hardware",status="failed",case=a.case,error_type=type(exc).__name__,reason=str(exc));sys.exit(1)

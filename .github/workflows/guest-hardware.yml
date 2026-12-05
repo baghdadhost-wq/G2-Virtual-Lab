@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [nor, systick, nor-cancel, nor-erase, systick-switch]
+        case: [nor, systick, nor-cancel, nor-erase, systick-switch, nor-erase-cancel]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 18
     steps:

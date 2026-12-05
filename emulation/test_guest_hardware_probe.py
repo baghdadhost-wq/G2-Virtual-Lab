@@ -45,3 +45,17 @@ class GuestHardwareTests(unittest.TestCase):
         self.assertEqual(result()["sector_bytes"],4096)
         states[-1]["neighbors"][0]=255
         with self.assertRaises(ValueError):result()
+
+    def test_erase_cancel_gate(self):
+        def log(r,mark):return b"\n".join(mark+json.dumps(x).encode() for x in r)
+        base=log(ControllerTests().fixture(False)[:2],g.nc.MARK)
+        commands=[dict(phase=n,ack=n,fault=0,instructions=n*1000) for n in range(2,14)]
+        commands.insert(6,dict(status=64))
+        states=[]
+        for phase in ("pending","reset","later"):
+            pending=phase=="pending"
+            states.append(dict(phase=phase,starts=int(pending),completions=0,busy=pending,wel=pending,sector_non_ff=7,neighbors=[17,34,51,68,85,102,119,136],guards=0,cfsr=0,hfsr=0))
+        def result():return g.assess_erase(base+b"\n"+log(commands,g.GUEST_MARK)+b"\n"+log(states,b"G2_GUEST_ERASE "),True)
+        self.assertTrue(result()["cancel_pending_erase"])
+        states[-1]["sector_non_ff"]=0
+        with self.assertRaises(ValueError):result()

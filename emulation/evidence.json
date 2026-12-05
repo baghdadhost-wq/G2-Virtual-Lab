@@ -487,5 +487,36 @@
     "host_tests_per_job": 3,
     "physical_device_verified": false,
     "original_firmware_verified": false
+  },
+  "guest_expanded": {
+    "status": "passed",
+    "revision": "bdfc416ee28c0d02d4138f536d27d104ff04d7b0",
+    "run": 47531245238,
+    "host_tests_per_job": 6,
+    "jobs": {
+      "nor": 145708701899,
+      "systick": 145708701819,
+      "nor_cancel": 145708701918,
+      "nor_erase": 145708701571,
+      "systick_switch": 145708702016
+    },
+    "sector_bytes": 4096,
+    "neighbor_samples": 8,
+    "erase_guest_phases": 12,
+    "cancel_committed_bytes": 0,
+    "rate_sequence": [
+      10,
+      167,
+      10,
+      167
+    ],
+    "ticks": [
+      5,
+      10,
+      15,
+      20
+    ],
+    "physical_device_verified": false,
+    "original_firmware_verified": false
   }
 }
