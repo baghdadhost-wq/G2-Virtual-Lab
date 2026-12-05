@@ -8,6 +8,7 @@ import re
 import struct
 import subprocess
 import tempfile
+import os
 import uuid
 from pathlib import Path
 try:
@@ -87,21 +88,32 @@ def negative_guest(operation):
                        0x40010414,0x20000000)
 
 REPORT = """import json
+import time
 from System import Console
+from Antmicro.Renode.Core import EmulationManager
 m=monitor.Machine
 g=m['sysbus.gpioInputs']
 b=m.SystemBus
-Console.WriteLine('G2_GPIO_NEGATIVE '+json.dumps(dict(rejected_reads=int(g.RejectedReads),rejected_writes=int(g.RejectedWrites),sentinel=int(b.ReadDoubleWord(0x20000000)),instructions=int(m['sysbus.cpu'].ExecutedInstructions))))
+# RunFor waits for virtual time; an intentional abort can halt that clock.
+# Start asynchronously, wait on wall time for the actual aborted/paused machine.
+EmulationManager.Instance.CurrentEmulation.StartAll()
+deadline=time.time()+10
+while time.time()<deadline and not (m.IsPaused and int(g.RejectedReads)+int(g.RejectedWrites)>0):
+    time.sleep(0.01)
+if not m.IsPaused or int(g.RejectedReads)+int(g.RejectedWrites)==0:
+    raise ValueError('missing GPIO abort boundary')
+Console.WriteLine('G2_GPIO_NEGATIVE '+json.dumps(dict(rejected_reads=int(g.RejectedReads),rejected_writes=int(g.RejectedWrites),sentinel=int(b.ReadDoubleWord(0x20000000)),instructions=int(m['sysbus.cpu'].ExecutedInstructions),paused=bool(m.IsPaused))))
 Console.Out.Flush()
 """
 def assess_negative(output,case):
     lab.require(case in CASES,"unknown negative case")
     lines=[line[len(NEG_MARKER):] for line in output.splitlines() if line.startswith(NEG_MARKER)]
     lab.require(len(lines)==1,"missing or duplicate GPIO negative evidence")
-    lab.require(b"Could not compile" not in output and b"There was an error executing" not in output,"negative harness error")
+    lab.require(not any(x in output for x in (b"Could not compile",b"There was an error executing",b"OutOfMemoryException",b"Out of memory.")),"negative harness error")
+    lab.require(b"This machine has aborted" in output,"missing actual Renode abort")
     record=json.loads(lines[0])
     _,_,reads,writes=CASES[case]
-    lab.require(set(record)=={"rejected_reads","rejected_writes","sentinel","instructions"} and all(type(x) is int for x in record.values()),"negative evidence schema")
+    lab.require(set(record)=={"rejected_reads","rejected_writes","sentinel","instructions","paused"} and record["paused"] is True and all(type(record[k]) is int for k in ("rejected_reads","rejected_writes","sentinel","instructions")),"negative evidence schema")
     lab.require(record["rejected_reads"]==reads and record["rejected_writes"]==writes and record["sentinel"]==0 and record["instructions"]>0,"GPIO rejection or sentinel mismatch")
     return {"case":case,**record,"passed":True,"scope":"synthetic guest diagnostic abort; not physical bus fault"}
 
@@ -114,16 +126,19 @@ def run_negative(case):
         (root/"gpio_inputs.cs").write_bytes((lab.ROOT/"emulation/gpio_inputs.cs").read_bytes())
         (root/"board.repl").write_text((lab.ROOT/"emulation/smoke.repl").read_text()+"\ngpioInputs: Miscellaneous.G2KnownGpioInputs @ sysbus 0x40010404\n")
         (root/"report.py").write_text(REPORT)
-        (root/"smoke.resc").write_text('include @/work/gpio_inputs.cs\nmach create "g2-gpio-negative"\nmachine LoadPlatformDescription @/work/board.repl\n'+setup+'sysbus LoadBinary @/work/program.bin 0x438000\ncpu VectorTableOffset 0x438000\nsysbus WriteDoubleWord 0x20000000 0\nemulation RunFor "0.001"\ninclude @/work/report.py\nquit\n')
+        (root/"smoke.resc").write_text('include @/work/gpio_inputs.cs\nmach create "g2-gpio-negative"\nmachine LoadPlatformDescription @/work/board.repl\n'+setup+'sysbus LoadBinary @/work/program.bin 0x438000\ncpu VectorTableOffset 0x438000\nsysbus WriteDoubleWord 0x20000000 0\ninclude @/work/report.py\nquit\n')
         name="g2-gpio-negative-"+uuid.uuid4().hex
-        command=lab.smoke_command(root);command[3:3]=["--name",name]
+        command=lab.smoke_command(root);command[3:3]=["-i","--name",name]
+        # Match the proven Blackwall console launch: keep stdin open until exit.
+        read_fd,write_fd=os.pipe()
         try:
-            proc=subprocess.run(command,capture_output=True,timeout=120)
+            proc=subprocess.run(command,stdin=read_fd,capture_output=True,timeout=120)
             out=proc.stdout+b"\n"+proc.stderr
             print(out.decode(errors="replace"))
             lab.require(proc.returncode==0,"negative monitor exit")
             return assess_negative(out,case)
         finally:
+            os.close(read_fd);os.close(write_fd)
             subprocess.run(["docker","rm","-f",name],capture_output=True,timeout=10,check=False)
 
 if __name__=="__main__":

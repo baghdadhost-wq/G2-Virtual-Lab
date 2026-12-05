@@ -24,13 +24,13 @@ class GpioProbeTests(unittest.TestCase):
     def test_negative_evidence(self):
         import json
         def log(**changes):
-            data=dict(rejected_reads=1,rejected_writes=0,sentinel=0,instructions=4)
+            data=dict(rejected_reads=1,rejected_writes=0,sentinel=0,instructions=4,paused=True)
             data.update(changes)
-            return g.NEG_MARKER+json.dumps(data).encode()+b"\n"
+            return b"This machine has aborted\n"+g.NEG_MARKER+json.dumps(data).encode()+b"\n"
         for case in ("unknown","partial","reset"):
             self.assertTrue(g.assess_negative(log(),case)["passed"])
         self.assertTrue(g.assess_negative(log(rejected_reads=0,rejected_writes=1),"write")["passed"])
-        for changes in (dict(sentinel=85),dict(rejected_reads=0),dict(instructions=0),dict(rejected_reads=True)):
+        for changes in (dict(sentinel=85),dict(rejected_reads=0),dict(instructions=0),dict(rejected_reads=True),dict(paused=False)):
             with self.assertRaises(ValueError):g.assess_negative(log(**changes),"unknown")
-        for output in (b"",log()+log(),b"Could not compile\n"+log()):
+        for output in (b"",log()+log(),b"Could not compile\n"+log(),b"Out of memory.\n"+log(),log().replace(b"This machine has aborted\n",b"")):
             with self.assertRaises(ValueError):g.assess_negative(output,"unknown")

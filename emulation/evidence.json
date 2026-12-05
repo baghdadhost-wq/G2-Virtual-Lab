@@ -79,5 +79,18 @@
     "hfsr": 0,
     "scope": "diagnostic only, main reset to activation hold",
     "physical_device_verified": false
+  },
+  "reserved_memory_display": {
+    "status": "passed",
+    "revision": "368fe19a61d816c90ab32cdbcb74ab4a1d9b2cfd",
+    "run": 47523899143,
+    "job": 145685993620,
+    "checks_per_image": 11,
+    "pixels_per_image": 165888,
+    "frame_sha256": "5bed2a24ac17aa73a627552376d35af5c27988fd57e60e12faa7c29b55403501",
+    "reserved_guard_zero": true,
+    "scope": "isolated diagnostic, exact /38 and /45 touch/wake/fallback frame",
+    "full_boot_verified": false,
+    "physical_device_verified": false
   }
 }
