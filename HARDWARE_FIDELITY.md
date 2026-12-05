@@ -39,3 +39,5 @@ M55 architectural synthetic smoke passed (47526859034). New MPU read-only/write 
 MPU data permissions passed both isolated native cases (47527136822). Added separate guest execute-allowed/XN comparison; no full-board or physical qualification.
 
 MPU XN passed native synthetic cases (47527385531). NOR snapshot candidate now explicitly uses later public upstream class from same pinned revision, separate from frozen board class. Fresh-process component tests do not establish physical persistence or guest controller behavior.
+
+Isolated candidate NOR restored 8192/8192 synthetic bytes across fresh Renode processes (47527752885, 74 component checks). Added separate stock boot comparison with same board, guard, images and one reviewed NOR class substitution; not a full-board promotion or actual guest persistence proof.

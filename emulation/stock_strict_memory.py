@@ -58,7 +58,7 @@ def assess_guard(record):
             and record["paused"] is True and record["unchanged"] is True
             and type(record["accesses"]) is int and record["accesses"]==0)
 
-def execute(repo,root,profile,tag):
+def execute(repo,root,profile,tag,require_guard=False):
     path=root/(tag+"-profile.json")
     path.write_text(json.dumps(profile,ensure_ascii=False,indent=2)+"\n")
     output=root/tag
@@ -72,7 +72,7 @@ def execute(repo,root,profile,tag):
     result=stock.summarize(audit)
     passed=code==0 and result["execution_passed"] and result["semantic_passed"] and result["checks_total"]>0 and result["checks_passed"]==result["checks_total"]
     guard=None
-    if tag=="strict-stock":
+    if tag=="strict-stock" or require_guard:
         guard_path=output/"exports/reserved-window.json"
         if guard_path.is_file() and guard_path.stat().st_size<=4096:
             guard=json.loads(guard_path.read_text())

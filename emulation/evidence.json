@@ -285,5 +285,27 @@
     },
     "scope": "isolated synthetic privileged MPU data and execute permissions; not complete MPU or physical G2",
     "physical_device_verified": false
+  },
+  "nor_persistence_candidate": {
+    "status": "passed",
+    "revision": "af7e84b618904c44a001b5ba937eb34fa6e0ef22",
+    "run": 47527752885,
+    "job": 145697980059,
+    "host_tests": 5,
+    "regression_checks": 37,
+    "snapshot_checks": 37,
+    "windows": 2,
+    "bytes_compared": 8192,
+    "separate_processes": true,
+    "candidate_class_sha256": "f75128e64945882f8e922d6d2e9411f1eb2fdfcc6c1ea1200ac1be5559b69529",
+    "frozen_class_sha256": "984f16651be3ae0cd95fa3184125ec38318f4f7320f6600bb3651d13eeb6b769",
+    "hashes": {
+      "primary.bin": "ca12bc4dae54cc9ec1778fdc0a75ad70ea53f1b4de14bcad81c6ee2c5a3fc46c",
+      "secondary.bin": "5ea0431ab861b4977b3c3a893c74ec93172e789ead5faee645945873b40d8010"
+    },
+    "guest_spi_verified": false,
+    "full_board_integrated": false,
+    "physical_device_verified": false,
+    "scope": "isolated candidate committed snapshot transfer, no guest firmware"
   }
 }
