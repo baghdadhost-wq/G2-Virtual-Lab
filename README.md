@@ -1,8 +1,8 @@
-# G2 Virtual Lab v0.4
+# G2 Virtual Lab v0.5
 
 Independent behavioral simulator for a future Faceclaw extension. No vendor firmware, FFS code or hardware control is included. A limited Faceclaw packet codec and per-lens pixel simulator are available in protocol.cjs (Node only). Browser preview is approximate; ACK, delay, battery and brightness are synthetic. The model deliberately allows stale frames after disconnect to expose recovery issues. It is not a test of physical power switching, optics, Arabic glyph fidelity or firmware safety.
 
-Open index.html beside core.js, or download standalone.html. Run `node test.cjs` and `node --test protocol.test.cjs advanced.test.cjs scene.test.cjs` (no npm dependencies). CI runs the behavioral tests on push and pull request. To host the browser UI, enable GitHub Pages from main / (root) in Settings > Pages.
+Open index.html beside core.js, or download standalone.html. Run `node test.cjs` and `node --test protocol.test.cjs advanced.test.cjs scene.test.cjs session.test.cjs browser-protocol.test.cjs` (no npm dependencies). CI runs the behavioral tests on push and pull request. To host the browser UI, enable GitHub Pages from main / (root) in Settings > Pages.
 
 ## Development
 See PLAN.md and HANDOFF.md. Preserve existing features and document actual test evidence. The public repository must never include vendor firmware, private logs, credentials or real personal recordings.
@@ -17,3 +17,6 @@ Node-only persistent zlib sender/receiver, bounded image cache and strict partia
 
 ## Static scene simulator
 `scene.cjs` adds static cached glyphs, writable surfaces, root lists, fixed clips and depth, and copy operations. This is an additional Node model; browser and replay retain the earlier subset. See docs/PROTOCOL.md.
+
+## Protocol browser lab (v0.5)
+Open [protocol-lab.html](protocol-lab.html) beside `protocol-browser.js`, or serve both from GitHub Pages. It uses the same SceneScreen and packet codec as the Node session, with deterministic fault injection, independent lenses, event log, raw HEX messages and explicit virtual reset. Run `node build-browser.cjs` after changing any bundled module. The legacy preview is still available. No physical BLE, compression in the browser, or firmware execution.
