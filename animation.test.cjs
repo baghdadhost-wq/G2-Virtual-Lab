@@ -4,7 +4,7 @@ const expr=(...p)=>[255,p.length,...p],anim=expr(1,10,50);
 test('integer expression arithmetic',()=>a.equal(value(b(...expr(1,5,1,3,18,1,2,17)),0,frame(0)).value,13));
 test('integer division invalid returns zero',()=>a.equal(value(b(...expr(1,5,1,0,19)),0,frame(0)).value,0));
 test('framing invalid rejected',()=>a.throws(()=>value(b(255,5,1),0,frame(0)),/truncated/));
-test('unsupported float rejected explicitly',()=>a.throws(()=>value(b(...expr(51)),0,frame(0)),/unsupported/));
+test('unknown expression opcode rejected explicitly',()=>a.throws(()=>value(b(...expr(99)),0,frame(0)),/unsupported/));
 test('time clamps and pending flag',()=>{let f=frame(5);a.equal(value(b(...anim),0,f).value,5);a.equal(f.animationPending,true);f=frame(20);a.equal(value(b(...anim),0,f).value,10);a.equal(f.animationPending,false)});
 function setup(s){s.apply(upload(1,b(0,1,1,0xf0)));s.apply(upload(2,list([4,0,1,0,...anim,0,15])));s.apply(b(27,2,0));s.apply(b(28));return s}
 test('animated root moves pixels at 0,5,10ms',()=>{const s=setup(new SceneScreen(16,2));a.equal(s.displayed[0],15);a.equal(s.renderAt(5)[5],15);a.equal(s.displayed[0],0);a.equal(s.renderAt(20)[10],15);a.equal(s.animationPending,false)});

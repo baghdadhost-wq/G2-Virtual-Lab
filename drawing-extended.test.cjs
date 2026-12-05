@@ -1,0 +1,15 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),{SceneScreen}=require('./scene.cjs'),{value}=require('./expression.cjs'),{replayScene}=require('./scene-replay.cjs');
+const b=(...v)=>Uint8Array.from(v),w=n=>[n&255,n>>8],seq=(...c)=>[...w(c.length),...c.flatMap(x=>[...w(x.length),...x])],draw=(...c)=>b(26,...seq(...c)),float=n=>[2,...Buffer.from(new Float32Array([n]).buffer)],expr=(...x)=>b(255,x.length,...x),evalAt=(x,t=0)=>value(x,0,{elapsedMs:t,animationPending:false}).value;
+test('float arithmetic and conversion',()=>a.equal(evalAt(expr(...float(2.5),...float(4),34,49)),10));
+test('typed operands reject mix',()=>a.equal(evalAt(expr(...float(2.5),1,4,34)),0));
+test('nonfinite rejected',()=>a.equal(evalAt(expr(...float(Infinity))),0));
+test('interpolation and smoothstep at half',()=>a.equal(evalAt(expr(...float(0),...float(20),...float(.5),65,64,49)),10));
+test('quadratic and cubic easing',()=>{for(const [op,n] of [[66,25],[67,75],[68,50],[69,12],[70,87],[71,50]])a.equal(evalAt(expr(...float(100),...float(.5),op,34,49)),n)});
+test('bounded animation time and fade',()=>a.equal(evalAt(expr(1,10,50,48,51,34,49),7),7));
+test('animated clip moves on integer expression',()=>{const s=new SceneScreen(8,2);s.apply(draw([9,8,2,0,3,1,9]));a.deepEqual([...s.staged.slice(0,8)],[0,0,9,9,9,0,0,0])});
+test('negative animated clip empty',()=>{const s=new SceneScreen(8,2);s.apply(draw([9,8,0,0,127,1,9]));a.ok(s.staged.every(v=>v===0))});
+test('line endpoints and diagonal',()=>{const s=new SceneScreen(4,4);s.apply(draw([10,0,0,0,3,3,12]));for(let i=0;i<16;i++)a.equal(s.staged[i],i%5===0?12:0)});
+test('rounded shape blend and outside',()=>{const s=new SceneScreen(5,5);s.apply(draw([9,0,5],[8,0,0,0,5,0,5,0,2,0,3,12,1]));a.equal(s.staged[0],1);a.equal(s.staged[2],12);a.equal(s.staged[12],5)});
+test('LUT parity and intensity mapping',()=>{const s=new SceneScreen(2,2);s.apply(draw([9,0,5],[6,0,0,0,0,0,2,0,2,0,...Array(8).fill(0x23),...Array(8).fill(0x45)]));a.deepEqual([...s.staged],[3,5,5,3])});
+test('shifted clipped bounding box',()=>{const s=new SceneScreen(4,2);s.apply(draw([1,6,2,0,0,0,0,2,0,1,0,1,0,0,0,0,2,0,1,0,0x2f]));a.deepEqual([...s.staged],[0,15,15,0,0,0,0,0])});
+test('recording supports reference test canvas sizes',()=>{const h={type:'header',format:'faceclaw-screen-recording',version:1,glasses:'g2',width:96,height:64};const x=replayScene([h,{type:'end'}].map(JSON.stringify).join('\n'));a.equal(x.screens[1].displayed.length,96*64);a.equal(x.complete,true)});
