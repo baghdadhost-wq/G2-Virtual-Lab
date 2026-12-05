@@ -1,0 +1,26 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),{SceneScreen}=require('./scene.cjs');
+const b=(...x)=>Uint8Array.from(x),w=n=>[n&255,n>>8],seq=(...calls)=>[...w(calls.length),...calls.flatMap(c=>[...w(c.length),...c])],draw=(...c)=>b(26,...seq(...c)),list=(...c)=>b(2,...seq(...c));
+const clear=(n)=>[9,0,n],show=b(28),root=n=>b(27,...w(n)),create=(id,x,y)=>b(29,1,0,...w(id),...w(x),...w(y));
+const upload=(id,data)=>b(21,1,0,...w(id),...w(data.length),0,0,0,0,...w(data.length),...data);
+const copy=(id,x,y,width,height,dx,dy)=>[2,0,...w(id),x,y,...w(width),...w(height),dx,dy];
+const use=id=>[7,0,...w(id)],img=(id,x=0,y=0)=>[4,0,...w(id),x,y,15];
+const screen=(right=false)=>new SceneScreen(4,2,10000,right);
+function font(){const d=new Uint8Array(197);d[0]=1;d.set(w(193),1+2*(65-32));d.set([0,2,1,0x9f],193);return d}
+const text=(id,...letters)=>[5,0,...w(id),0,0,15,letters.length,...letters];
+test('surface creation, target clear, image composition',()=>{const s=screen();s.apply(create(1,2,1));s.apply(draw([9,1,1,0,6]));s.apply(draw(img(1)));s.apply(show);a.deepEqual([...s.displayed],[6,6,0,0,0,0,0,0])});
+test('same geometry create preserves contents',()=>{const s=screen();s.apply(create(1,2,1));s.apply(draw([9,1,1,0,7]));s.apply(create(1,2,1));s.apply(draw(img(1)));a.equal(s.staged[0],7)});
+test('invalid surface batch leaves cache unchanged',()=>{const s=screen();a.throws(()=>s.apply(b(29,2,0,1,0,1,0,1,0,2,0,0,0,1,0)));a.equal(s.resources.size,0)});
+test('cached font draws exact glyph pixels and advances',()=>{const s=screen();s.apply(upload(3,font()));s.apply(draw(text(3,65,65)));s.apply(show);a.deepEqual([...s.displayed],[9,15,9,15,0,0,0,0])});
+test('font spacing control',()=>{const s=screen();s.apply(upload(3,font()));s.apply(draw(text(3,12,65)));a.deepEqual([...s.staged],[0,9,15,0,0,0,0,0])});
+test('missing glyph rejects entire draw',()=>{const s=screen();s.apply(upload(3,font()));s.apply(draw(clear(2)));a.throws(()=>s.apply(draw(clear(8),text(3,66))),/glyph missing/);a.ok(s.staged.every(x=>x===2))});
+test('root composes on black rather than implicit screen copy',()=>{const s=screen();s.apply(draw(clear(7)));s.apply(upload(2,list(clear(3))));s.apply(root(2));s.apply(show);a.ok(s.displayed.every(x=>x===3));a.ok(s.staged.every(x=>x===7))});
+test('explicit screen copy in nested root list',()=>{const s=screen();s.apply(draw(clear(8)));s.apply(upload(1,list(copy(65535,0,0,4,2,0,0))));s.apply(upload(2,list(use(1))));s.apply(root(2));s.apply(show);a.ok(s.displayed.every(x=>x===8))});
+test('root presentation snapshot remains until next present',()=>{const s=screen();s.apply(upload(1,list(clear(3))));s.apply(root(1));s.apply(show);s.apply(upload(1,list(clear(9))));a.equal(s.displayed[0],3);s.apply(show);a.equal(s.displayed[0],9)});
+test('list cycle rejects without modifying displayed frame',()=>{const s=screen();s.apply(draw(clear(4)));s.apply(show);s.apply(upload(1,list(use(1))));s.apply(root(1));a.throws(()=>s.apply(show),/cycle/);a.equal(s.displayed[0],4)});
+test('current rect copy supports overlap',()=>{const s=screen();s.apply(upload(3,b(0,4,1,0x12,0x34)));s.apply(draw(img(3),copy(65534,0,0,3,1,1,0)));a.deepEqual([...s.staged.slice(0,4)],[1,1,2,3])});
+test('fixed clipping with clear',()=>{const s=screen();s.apply(draw([9,4,...w(1),...w(0),...w(2),...w(1),12]));a.deepEqual([...s.staged],[0,12,12,0,0,0,0,0])});
+test('stereo depth shifts left and right independently',()=>{const l=screen(),r=screen(true);for(const s of [l,r]){s.apply(upload(1,b(0,1,1,0xf0)));s.apply(draw([4,2,2,1,0,1,0,15]))}a.deepEqual([...l.staged.slice(0,4)],[0,0,15,0]);a.deepEqual([...r.staged.slice(0,4)],[15,0,0,0])});
+test('surface edits rolled back after later invalid call',()=>{const s=screen();s.apply(create(1,1,1));a.throws(()=>s.apply(draw([9,1,1,0,9],[99,0])));s.apply(draw(img(1)));a.equal(s.staged[0],0)});
+test('root resource edits do not persist into staging cache',()=>{const s=screen();s.apply(create(1,1,1));s.apply(upload(2,list([9,1,1,0,9],img(1))));s.apply(root(2));s.apply(show);a.equal(s.displayed[0],9);s.apply(draw(img(1)));a.equal(s.staged[0],0)});
+test('root reset presents screen normally',()=>{const s=screen();s.apply(draw(clear(5)));s.apply(root(65535));s.apply(show);a.equal(s.displayed[0],5)});
+test('unsupported animated clip rejected explicitly',()=>{const s=screen();a.throws(()=>s.apply(draw([9,8,0])),/animated/)});

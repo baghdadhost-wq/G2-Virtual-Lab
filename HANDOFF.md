@@ -1,4 +1,3 @@
 # Handoff
-v0.3 adds persistent zlib compression, independent golden vectors, bounded image resource cache and partial Faceclaw recording replay. Twenty additional tests in advanced.test.cjs. Earlier 33 tests retained. Inspect Actions for current CI evidence. No device or upstream changes.
-
-Next: add resource surfaces, glyph/font rendering, root list composition and browser protocol view. Expand event-driven fake GATT with epoch-aware ACK deduplication/reconnect; then qualify Renode using lawfully obtained hash-pinned firmware. Keep the existing API and tests; no private recordings or firmware in this public repository.
+v0.4 adds SceneScreen static display composition, cached glyph fonts, surface allocation, root lists, copying, per-eye depth and fixed clipping. Seventeen additional tests in scene.test.cjs, earlier 53 retained. CI evidence must be checked in Actions. Existing browser and legacy replay unchanged.
+Next: deterministic fake GATT event queue with epoch-aware ACK correlation, then connect SceneScreen to replay and browser protocol view, add stock font/animated expressions and independent upstream fixture comparisons. Prepare Renode qualification with hash-pinned lawful firmware; no actual device or upstream modifications. Never upload vendor firmware or private recordings.

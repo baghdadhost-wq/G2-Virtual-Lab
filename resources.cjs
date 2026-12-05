@@ -37,6 +37,7 @@ class ResourceScreen extends Screen{
    }
   }need(p===b.length,'trailing draw bytes')}catch(e){this.staged=previous;throw e}
  }
+ validateResource(data){image(data)}
  resourceCommand(b){
   need(b.length>=3,'truncated resource command');const count=u16(b,1);need(count<=4096,'resource count');const next=new Map(this.resources);let p=3;
   for(let i=0;i<count;i++){
@@ -47,10 +48,10 @@ class ResourceScreen extends Screen{
    if(off===0){need(this.used(next)-(existing?.data.length||0)+total<=this.budget,'cache budget exceeded');data=new Uint8Array(total)}
    else{need(existing&&existing.data.length===total&&existing.next===off,'missing or out-of-order chunk');data=existing.data.slice()}
    data.set(b.subarray(p,p+len),off);p+=len;
-   if(off+len===total)image(data); // only image resources supported
+   if(off+len===total)this.validateResource(data);
    next.set(id,{data,next:off+len});
   }
   need(p===b.length,'trailing resource bytes');this.resources=next;
  }
 }
-module.exports={ResourceScreen,image,MAX_CACHE};
+module.exports={ResourceScreen,image,literal,MAX_CACHE};
