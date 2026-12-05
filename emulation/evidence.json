@@ -606,5 +606,58 @@
     "restored_non_erased_guest_read_verified": true,
     "application_data_consumption_verified": false,
     "physical_device_verified": false
+  },
+  "parallel_stage_components": {
+    "revision": "5d9852f30157a9f2f0f102d1307dd78f7378d297",
+    "run": 47534040560,
+    "status": "partial",
+    "jobs": {
+      "reset_baseline": {
+        "job": 145717378941,
+        "conclusion": "success",
+        "cases": 7,
+        "checks": 11,
+        "baseline_defect_reproduced": true
+      },
+      "reset_aware": {
+        "job": 145717378816,
+        "conclusion": "success",
+        "cases": 7,
+        "checks": 12
+      },
+      "gpu": {
+        "job": 145717378835,
+        "conclusion": "success",
+        "packing": 1539,
+        "texture": 459
+      },
+      "uart": {
+        "job": 145717378611,
+        "conclusion": "success",
+        "checks": 117
+      },
+      "uart_rx": {
+        "job": 145717378944,
+        "conclusion": "failure",
+        "reason": "Missing BLACKWALL_UART result marker; root cause unknown"
+      },
+      "imu16": {
+        "job": 145717378919,
+        "conclusion": "success",
+        "checks": 228
+      },
+      "imu32": {
+        "job": 145717379097,
+        "conclusion": "success",
+        "checks": 70
+      },
+      "watchdog": {
+        "job": 145717378878,
+        "conclusion": "success",
+        "cases": 4
+      }
+    },
+    "stage_accepted": false,
+    "physical_device_verified": false
   }
 }

@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [reset-baseline, reset-aware, gpu, uart, uart-rx, imu16, imu32, watchdog]
+        case: [uart-rx, uart2-rx, pmic-gpio, watchdog-extended]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 25
     steps:
