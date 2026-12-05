@@ -49,6 +49,42 @@
       "input": "Slide 12",
       "shape": true,
       "visual": "Slide 12"
+    },
+    {
+      "id": "extended-arabic-above",
+      "input": "بࣣت",
+      "shape": true,
+      "visual": "ﺖﺑࣣ"
+    },
+    {
+      "id": "extended-arabic-below",
+      "input": "بࣦب",
+      "shape": true,
+      "visual": "ﺐﺑࣦ"
+    },
+    {
+      "id": "extended-arabic-multiple",
+      "input": "سَࣔم",
+      "shape": true,
+      "visual": "ﻢﺳَࣔ"
+    },
+    {
+      "id": "extended-lam-alef",
+      "input": "لࣣا",
+      "shape": true,
+      "visual": "ﻻࣣ"
+    },
+    {
+      "id": "hebrew-dagesh-shin-dot",
+      "input": "שּׁל",
+      "shape": false,
+      "visual": "לשּׁ"
+    },
+    {
+      "id": "hebrew-rafe",
+      "input": "בֿת",
+      "shape": false,
+      "visual": "תבֿ"
     }
   ]
 }

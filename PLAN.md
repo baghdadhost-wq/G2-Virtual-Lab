@@ -16,3 +16,5 @@ Never flash hardware from CI. No vendor images or secrets in the public reposito
 - [ ] H004 evidence hardening: validate wrap contract in standalone mode and require exact-checkout compiled modules in fresh cross-check; await fresh pair CI before marking qualification.
 
 - [ ] H007: independent bounded virtual ACK window and per-lane failure/rebuild model added; verify CI and compare actual companion session policy before integration.
+
+- [ ] H006: six additional mark ordering cases; verify compiled peer and inspect actual font coverage before claiming readable Arabic.
