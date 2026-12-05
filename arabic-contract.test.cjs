@@ -19,3 +19,13 @@ test('compiled Faceclaw RTL output matches independent contract and pixels',{ski
  const rtl=require(path.resolve(process.env.FACECLAW_RTL_MODULE));
  for(const c of cases){const actual=rtl.toVisualOrder(c.shape?rtl.shapeArabic(c.input):c.input);a.equal(actual,c.visual,c.id);const expected=[...c.visual].flatMap(x=>signature(x.codePointAt(0)));for(const side of [1,2])a.deepEqual(render(actual,side),expected,c.id)}
 });
+
+test('compiled Faceclaw wrap respects combining clusters',{skip:!process.env.FACECLAW_WRAP_MODULE},()=>{
+ const {wrapText}=require(path.resolve(process.env.FACECLAW_WRAP_MODULE));
+ const contract=require('./fixtures/arabic-wrap.json');a.equal(contract.schema,'g2-lab-wrap-contract/1');
+ for(const c of contract.cases){const width=cp=>/\p{M}/u.test(String.fromCodePoint(cp))?c.advance:1;
+  const font={measureText:t=>Array.from(t).reduce((n,x)=>n+width(x.codePointAt(0)),0),getGlyph:cp=>({dwidthX:width(cp)})};
+  a.deepEqual(wrapText(font,c.text,c.width),c.lines,c.id);
+  for(const line of c.lines)a.ok(!/^\p{M}/u.test(line),'detached mark '+c.id);
+ }
+});

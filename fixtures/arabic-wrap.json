@@ -1,0 +1,57 @@
+{
+  "schema": "g2-lab-wrap-contract/1",
+  "scope": "Synthetic codepoint widths; not real font metrics",
+  "cases": [
+    {
+      "id": "fatha",
+      "text": "بَب",
+      "width": 1,
+      "advance": 1,
+      "lines": [
+        "بَ",
+        "ب"
+      ]
+    },
+    {
+      "id": "multiple-marks",
+      "text": "بَّت",
+      "width": 2,
+      "advance": 1,
+      "lines": [
+        "بَّ",
+        "ت"
+      ]
+    },
+    {
+      "id": "zero-advance-marks",
+      "text": "بَتِم",
+      "width": 2,
+      "advance": 0,
+      "lines": [
+        "بَتِ",
+        "م"
+      ]
+    },
+    {
+      "id": "mixed",
+      "text": "A بَت B",
+      "width": 3,
+      "advance": 0,
+      "lines": [
+        "A",
+        "بَت",
+        "B"
+      ]
+    },
+    {
+      "id": "plain-latin",
+      "text": "abc def",
+      "width": 4,
+      "advance": 1,
+      "lines": [
+        "abc",
+        "def"
+      ]
+    }
+  ]
+}
