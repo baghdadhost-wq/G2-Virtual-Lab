@@ -31,3 +31,5 @@ Official stock v1 control and strict reserved-window bootloader-to-frame both pa
 S01 canonical RAM endpoints passed native synthetic diagnostic (47525902778). MRAM direct-store protection is now a separate reproduction of the pinned upstream isolated model, not a change to the full board. Exact physical MRAM capacity, ROM, persistence, NOR geometry and timing remain open.
 
 Isolated MRAM protection passed six pinned tests (47526189273). Added frozen NOR storage component qualification; it deliberately excludes physical geometry and controller timing or fresh-process retention. No full-board change.
+
+Frozen NOR storage component passed 37 checks (47526569224); component-only, not fresh-process or guest-controller qualification. A pinned M55 architectural smoke reproduction is next; MPU control is distinct from access-permission qualification.

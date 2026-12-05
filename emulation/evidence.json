@@ -156,5 +156,20 @@
     "after_sha256": "8c7631389970cde5de2c18211fd7b0e8f0618c6ea0221542f518ce4336149203",
     "scope": "isolated pinned Blackwall protected MRAM synthetic direct stores, not full board or physical protection",
     "physical_device_verified": false
+  },
+  "nor_window": {
+    "status": "passed",
+    "revision": "51870550d04288a7749cf701fb2f318eb2d21844",
+    "run": 47526569224,
+    "job": 145694318866,
+    "host_tests": 2,
+    "upstream_checks": 31,
+    "additional_checks": 6,
+    "identical_class": true,
+    "class_sha256": "984f16651be3ae0cd95fa3184125ec38318f4f7320f6600bb3651d13eeb6b769",
+    "reset_retention": true,
+    "fresh_process_persistence_verified": false,
+    "guest_spi_verified": false,
+    "physical_device_verified": false
   }
 }
