@@ -11,7 +11,7 @@ jobs:
         with:
           node-version: '22'
       - run: node test.cjs
-      - run: node --test protocol.test.cjs
+      - run: node --test protocol.test.cjs advanced.test.cjs
       - run: node --check protocol.cjs
       - run: node --check core.js
       - name: Check standalone bundle and browser script syntax

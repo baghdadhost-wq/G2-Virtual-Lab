@@ -7,13 +7,17 @@ const u16=(b,p)=>b[p]+256*b[p+1];
 const put=(b,p,v)=>{b[p]=v&255;b[p+1]=v>>>8};
 function encode(body,mask=3,stream=0,mtu=247){
  bytes(body);if(body.length>65535||![1,2,3].includes(mask)||!Number.isInteger(stream)||stream<0||stream>255||!Number.isInteger(mtu)||mtu<23||mtu>517)fail('invalid transport parameters');
- const record=new Uint8Array(body.length+5);record[0]=mask|8;put(record,1,body.length);put(record,3,crc(body));record.set(body,5);
+ return frameRecord(body,mask|8,crc(body),stream,mtu);
+}
+function frameRecord(wire,flags,checksum,stream=0,mtu=247){
+ bytes(wire);const mask=flags&3;if(!mask||flags&240||wire.length>65535||!Number.isInteger(checksum)||checksum<0||checksum>65535||!Number.isInteger(stream)||stream<0||stream>255||!Number.isInteger(mtu)||mtu<23||mtu>517)fail('invalid record parameters');
+ const record=new Uint8Array(wire.length+5);record[0]=flags;put(record,1,wire.length);put(record,3,checksum);record.set(wire,5);
  const out=[],capacity=Math.min(252,mtu-14);
  for(let i=0;i<record.length;i+=capacity){const fragment=record.subarray(i,i+capacity),p=new Uint8Array(fragment.length+11);p.set([170,33,(stream+out.length)&255,fragment.length+3,1,1,240,0,mask|(i===0?128:0)|(i+fragment.length===record.length?64:0)]);p.set(fragment,9);put(p,p.length-2,crc(p.subarray(8,-2)));out.push(p)}
  return out;
 }
 class Receiver{
- constructor(){this.reset()}
+ constructor({raw=false}={}){this.raw=raw;this.reset()}
  reset(){this.parts=null;this.total=0;this.next=0;this.mask=0}
  ingest(packet){
   try{
@@ -27,6 +31,7 @@ class Receiver{
    if(!end)return null;
    const b=new Uint8Array(this.total);let offset=0;for(const part of this.parts){b.set(part,offset);offset+=part.length}this.reset();
    if(b.length<5||(b[0]&3)!==mask||(b[0]&240)||u16(b,1)!==b.length-5)fail('bad record');
+   if(this.raw)return {mask,flags:b[0],checksum:u16(b,3),wire:b.slice(5)};
    if(b[0]&4)fail('persistent compression unsupported');
    const body=b.slice(5);if(crc(body)!==u16(b,3))fail('bad body checksum');
    return {mask,body};
@@ -79,4 +84,4 @@ class Pair{
   }return {id,results,acks,ok:Object.values(results).every(v=>v==='ack')};
  }
 }
-module.exports={crc,encode,Receiver,parseAcks,makeAck,Screen,Pair};
+module.exports={crc,encode,frameRecord,Receiver,parseAcks,makeAck,Screen,Pair};

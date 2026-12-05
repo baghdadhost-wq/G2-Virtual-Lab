@@ -1,4 +1,4 @@
 # Handoff
-v0.2 protocol milestone: independently authored limited Faceclaw wire adapter in protocol.cjs, 19 new tests in protocol.test.cjs, and pinned specification in docs/PROTOCOL.md. The v0.1 browser and 14 existing tests are retained. CI is the evidence of actual execution; inspect Actions for this commit rather than assuming a pass.
+v0.3 adds persistent zlib compression, independent golden vectors, bounded image resource cache and partial Faceclaw recording replay. Twenty additional tests in advanced.test.cjs. Earlier 33 tests retained. Inspect Actions for current CI evidence. No device or upstream changes.
 
-Next: implement persistent zlib stream reset and golden tests; add supported resource-cache operations and screen recording replay, then connect protocol console to browser. Expand fake GATT session with deterministic event ordering, ACK correlation/deduplication and reconnection. Firmware emulation is still pending. No upstream or physical device changes. Never commit vendor firmware or personal captures.
+Next: add resource surfaces, glyph/font rendering, root list composition and browser protocol view. Expand event-driven fake GATT with epoch-aware ACK deduplication/reconnect; then qualify Renode using lawfully obtained hash-pinned firmware. Keep the existing API and tests; no private recordings or firmware in this public repository.
