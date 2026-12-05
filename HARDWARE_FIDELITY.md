@@ -23,3 +23,5 @@ The reserved-window startup diagnostic passed on both exact images (47521540205)
 The independent GPIO candidate now has a separate native negative diagnostic for unknown, partially known and reset-cleared inputs and writes. It must reject, not silently return success. Diagnostic semantics remain distinct from silicon bus faults; do not integrate without verified board input and electrical contracts.
 
 Strict reserved-window native display passed for both exact /38 and /45 (47523899143; 11/11 checks each, zero reserved access, 165888 pixels each). This only qualifies the tested fallback scenario in the isolated diagnostic. GPIO negative diagnostic harness failure retained separately; no physical parity claim.
+
+GPIO diagnostics passed all four negative cases in actual Renode (47525046571); this verifies strict diagnostic rejection, not the silicon or full GPIO integration. A new stock v1 comparison extends the reserved-window diagnostic to official bootloader/main; exact inputs and original semantic gates remain, separate from prior timed v2 proof.

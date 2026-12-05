@@ -92,5 +92,25 @@
     "scope": "isolated diagnostic, exact /38 and /45 touch/wake/fallback frame",
     "full_boot_verified": false,
     "physical_device_verified": false
+  },
+  "gpio_diagnostics": {
+    "status": "passed",
+    "revision": "9e85d9f892022a88ba946bf01aabb925399d1257",
+    "run": 47525046571,
+    "job": 145689622439,
+    "preflight_job": 145689622684,
+    "host_tests": 37,
+    "positive_reads": 3,
+    "negative_cases": [
+      "unknown",
+      "partial",
+      "reset",
+      "write"
+    ],
+    "pre_instructions": 10000,
+    "final_instructions": 10003,
+    "sentinel": 0,
+    "scope": "independent synthetic M55 GPIO input-bank diagnostic, not complete GPIO module or silicon fault behavior",
+    "physical_device_verified": false
   }
 }
