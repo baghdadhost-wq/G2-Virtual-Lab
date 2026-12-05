@@ -1,4 +1,4 @@
 # Handoff
-Initial v0.1: browser behavior and 14 Node tests. The local baseline passed all 14 tests on 2026-12-05. Remote CI evidence is tracked in Actions; do not assume it passed until the run completes.
+v0.2 protocol milestone: independently authored limited Faceclaw wire adapter in protocol.cjs, 19 new tests in protocol.test.cjs, and pinned specification in docs/PROTOCOL.md. The v0.1 browser and 14 existing tests are retained. CI is the evidence of actual execution; inspect Actions for this commit rather than assuming a pass.
 
-Next task: review Faceclaw's public draw protocol and SessionLink interface at a pinned commit, write behavioral specifications and golden fixtures, then add an independent adapter. Record results and update this file with each verified checkpoint. Do not repeat completed work. No changes to upstream Faceclaw, Slides, or physical firmware in this baseline.
+Next: implement persistent zlib stream reset and golden tests; add supported resource-cache operations and screen recording replay, then connect protocol console to browser. Expand fake GATT session with deterministic event ordering, ACK correlation/deduplication and reconnection. Firmware emulation is still pending. No upstream or physical device changes. Never commit vendor firmware or personal captures.
