@@ -130,7 +130,7 @@ def display_profile_audit(model,reference,candidate):
             "all_anchors_equal":not changes,"candidate_profile_approved":False,
             "native_display_tested":False}
 
-def startup_runtime(startup,meta):
+def startup_runtime(startup,meta,guards=GUARDS):
     length="memory_policy=BlackwallMemoryPolicy(m,m['sysbus.cpu'],m['sysbus.main'],m['sysbus.itcm'],3829832)"
     require(startup.count(length)==1 and startup.count("    e.StartAll()\n")==1,"unexpected memory/start anchor")
     code=startup.replace(length,length.replace("3829832",str(meta["bytes"])))
@@ -153,7 +153,7 @@ def startup_runtime(startup,meta):
       "    File.WriteAllBytes('/work-output/mapped-main.bin',mapped_main)\n"
       "    del mapped_main\n"
       "    if not m.IsPaused or pc_before!=int(cpu.PC.RawValue) or instructions_before!=int(cpu.ExecutedInstructions):raise ValueError('mapped read changed stopped CPU')\n"
-      f"    guard_names={GUARDS!r}\n"
+      f"    guard_names={guards!r}\n"
       "    result=dict(mapped_bytes=mapped_bytes,held=bool(activation_hold.Held),paused=bool(m.IsPaused),"
       "pc=int(cpu.PC.RawValue),instructions=int(cpu.ExecutedInstructions),"
       "cfsr=int(bus.ReadDoubleWord(0xe000ed28)),hfsr=int(bus.ReadDoubleWord(0xe000ed2c)),"
@@ -185,12 +185,12 @@ def native_console_run(command,root,log,timeout):
     finally:
         os.close(read_fd);os.close(write_fd)
 
-def execute(root,model,raw):
+def execute(root,model,raw,guards=GUARDS):
     meta=identity(raw)
     root.mkdir(mode=0o700)
     (root/"exports").mkdir(mode=0o700)
     for name,data in model.items():
-        if name=="run.py":data=startup_runtime(prefix(data),meta).encode()
+        if name=="run.py":data=startup_runtime(prefix(data),meta,guards).encode()
         (root/name).write_bytes(data)
     (root/"main.bin").write_bytes(raw)
     for name,size in (("sram-fill.bin",0x380000),("itcm-fill.bin",0x40000)):
@@ -265,6 +265,20 @@ def run(blackwall,old,new,app,mode='startup'):
                 except ImportError:
                     import target_display
                 return target_display.qualify(root,model,reference,candidate)
+            if mode=="strict-memory":
+                stage="reserved-memory-diagnostic"
+                try:
+                    from . import memory_reference
+                except ImportError:
+                    import memory_reference
+                probe, evidence=memory_reference.strict_probe(model)
+                stock.emit(stage=stage,status="diagnostic-only",**evidence)
+                for tag,raw in (("38",reference),("45",candidate)):
+                    stage="reserved-memory-"+tag
+                    result=execute(root/("strict-"+tag),probe,raw,GUARDS+("activationWork",))
+                    stock.emit(stage=stage,status="passed" if result["passed"] else "failed",**result)
+                    if not result["passed"]:return 1
+                return 0
             require(mode=="startup","invalid qualification mode")
             stage="baseline-native-startup"
             control=execute(root/"control",model,reference)
@@ -281,7 +295,7 @@ def main():
     parser=argparse.ArgumentParser()
     for name in ("blackwall","g2flash38","g2flash45","app"):
         parser.add_argument("--"+name,required=True,type=Path)
-    parser.add_argument('--mode',choices=['startup','display'],default='startup')
+    parser.add_argument('--mode',choices=['startup','display','strict-memory'],default='startup')
     a=parser.parse_args()
     try:return run(a.blackwall,a.g2flash38,a.g2flash45,a.app,a.mode)
     except Exception as e:
