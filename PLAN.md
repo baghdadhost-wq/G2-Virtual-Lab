@@ -23,3 +23,5 @@ Do not rebuild verified milestones. Exact evidence is retained in emulation/evid
 - [ ] H014 deferred: two-phone emulator, only after core complete and explicit user direction.
 
 No automatic flash, release, vendor images, secrets or private captures in public repositories. Simulated success is not hardware qualification. Keep peer pins exact; historical committed-recording mode and fresh mode have distinct scopes. 
+
+H015 first live host endpoint: host-link.cjs accepts original external CFW packets over local stdin/stdout, decodes per ingress with existing CompressedReceiver, applies display commands to existing Session lens SceneScreens, returns real codec ACK/NACK with original stream and message ID zero. Lifecycle gates connect/discover/subscribe, disconnect clears ingress context. Explicit non-display fixture responses are not firmware execution or proof of auth. No new encoder, renderer, BLE advertising or sockets. Four focused tests included; actual Kotlin-to-live endpoint integration and native firmware path still pending.
