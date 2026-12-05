@@ -100,17 +100,21 @@ def startup_runtime(startup,meta):
     length="memory_policy=BlackwallMemoryPolicy(m,m['sysbus.cpu'],m['sysbus.main'],m['sysbus.itcm'],3829832)"
     require(startup.count(length)==1 and startup.count("    e.StartAll()\n")==1,"unexpected memory/start anchor")
     code=startup.replace(length,length.replace("3829832",str(meta["bytes"])))
+    code=code.replace("try:\n","try:\n    from System import Console\n    phase='setup'\n    Console.WriteLine('G2_TARGET_PHASE setup');Console.Out.Flush()\n",1)
     # Verify mapped bytes in Renode itself, before starting original ARM code.
     check=(
+        "    phase='mapped-hash'\n    Console.WriteLine('G2_TARGET_PHASE mapped-hash');Console.Out.Flush()\n"
         "    from System import BitConverter,Console\n"
         "    from System.Security.Cryptography import SHA256\n"
         "    sha=SHA256.Create()\n"
         f"    loaded_hash=str(BitConverter.ToString(sha.ComputeHash(m.SystemBus.ReadBytes({BASE},{meta['bytes']},True)))).replace('-','').lower()\n"
         "    sha.Dispose()\n"
         f"    if loaded_hash!='{meta['sha256']}':raise ValueError('mapped main identity mismatch')\n"
+        "    phase='guest-execution'\n    Console.WriteLine('G2_TARGET_PHASE guest-execution');Console.Out.Flush()\n"
     )
     code=code.replace("    e.StartAll()\n",check+"    e.StartAll()\n")
     return code+(
+      "    phase='paused-evidence'\n    Console.WriteLine('G2_TARGET_PHASE paused-evidence');Console.Out.Flush()\n"
       "    cpu=m['sysbus.cpu'];bus=m.SystemBus\n"
       f"    guard_names={GUARDS!r}\n"
       "    result=dict(loaded_sha256=loaded_hash,held=bool(activation_hold.Held),paused=bool(m.IsPaused),"
@@ -121,7 +125,7 @@ def startup_runtime(startup,meta):
       f"    Console.WriteLine('{MARKER}'+json.dumps(result));Console.Out.Flush()\n"
       "except Exception as error:\n"
       "    from System import Console\n"
-      "    Console.WriteLine('G2_TARGET_STARTUP_ERROR '+str(error));Console.Out.Flush()\n"
+      "    Console.WriteLine('G2_TARGET_STARTUP_ERROR '+json.dumps(dict(phase=locals().get('phase','setup'),kind=type(error).__name__)));Console.Out.Flush()\n"
     )
 def parse_result(log,meta):
     matches=[line[len(MARKER):] for line in log.splitlines() if line.startswith(MARKER)]
@@ -135,6 +139,7 @@ def parse_result(log,meta):
 def execute(root,model,raw):
     meta=identity(raw)
     root.mkdir(mode=0o700)
+    (root/"exports").mkdir(mode=0o700)
     for name,data in model.items():
         if name=="run.py":data=startup_runtime(prefix(data),meta).encode()
         (root/name).write_bytes(data)
@@ -146,13 +151,25 @@ def execute(root,model,raw):
     cmd=["docker","run","--rm","--name",name,"--pull","never","--platform",p["platform"],
          "--network","none","--memory","768m","--cpus","1","--pids-limit","128","--cap-drop","ALL",
          "--security-opt","no-new-privileges","--mount",f"type=bind,source={root},target=/work,readonly",
+         "--mount",f"type=bind,source={root/'exports'},target=/work-output",
          p["image"],"--disable-gui","--console","-p","-e","quit","/work/probe.resc"]
     try:
         code=stock.private_run(cmd,root,root/"native.log",240)
-        require(code==0,"native process failed")
         log=root/"native.log"
         require(log.stat().st_size<=16*1024*1024,"native log bound")
-        return parse_result(log.read_text(errors="replace"),meta)
+        data=log.read_text(errors="replace")
+        # Only allowlisted phase labels, exception class names and fixed diagnostic flags.
+        phases=[x for x in ("setup","mapped-hash","guest-execution","paused-evidence") if "G2_TARGET_PHASE "+x in data]
+        error_types=[]
+        for line in data.splitlines():
+            if line.startswith("G2_TARGET_STARTUP_ERROR "):
+                try:
+                    kind=json.loads(line.split(" ",1)[1]).get("kind","unknown")
+                    if isinstance(kind,str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}",kind):error_types.append(kind)
+                except (ValueError,AttributeError):pass
+        stock.emit(stage="native-diagnostics",candidate_sha256=meta["sha256"],exit_code=code,phases=phases,error_types=error_types,record_count=sum(line.startswith(MARKER) for line in data.splitlines()),compile_error="Could not compile" in data,monitor_error="There was an error executing" in data)
+        require(code==0,"native process failed")
+        return parse_result(data,meta)
     finally:
         subprocess.run(["docker","rm","-f",name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=20,check=False)
 def run(blackwall,old,new,app):

@@ -34,6 +34,8 @@ class TargetTests(unittest.TestCase):
         self.assertIn("mapped main identity mismatch",r)
         self.assertNotIn("SetRegister",r)
         self.assertNotIn("WriteDoubleWord",r)
+        self.assertIn("G2_TARGET_PHASE mapped-hash",r)
+        self.assertIn("G2_TARGET_PHASE paused-evidence",r)
         compile(r,"<startup>","exec")
         with self.assertRaises(ValueError):t.startup_runtime("try:\n    pass\n",t.identity(self.raw()))
 if __name__=="__main__":unittest.main()
