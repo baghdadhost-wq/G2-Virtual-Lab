@@ -11,5 +11,12 @@
   "capacity": 3932160,
   "hold_pc": 5375086,
   "stack": 537393920,
-  "scope": "Exact app-required upstream firmware candidate; no user feature patch yet. Native main-reset-to-activation-hold qualification only."
+  "scope": "Exact app-required upstream firmware candidate; no user feature patch yet. Native main-reset-to-activation-hold qualification only.",
+  "observed_raw_candidate": {
+    "bytes": 3829744,
+    "sha256": "c7b97cdaa82d1a0614cb1e6d5027a63885f6ec14be2675a777f457dea52b0e58",
+    "initial_sp": 537393920,
+    "reset_vector": 6298175,
+    "evidence_run": 47515627186
+  }
 }

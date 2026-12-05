@@ -20,18 +20,20 @@ class TargetTests(unittest.TestCase):
         with self.assertRaises(ValueError):t.app_patch("export const x = {};")
     def test_native_evidence_is_exact_and_fault_sensitive(self):
         meta=t.identity(self.raw())
-        d=dict(loaded_sha256=meta["sha256"],held=True,paused=True,pc=t.P["hold_pc"],instructions=123,cfsr=0,hfsr=0,memory_violations=0,guard_accesses=0,observer_dropped=0)
+        d=dict(mapped_bytes=meta["bytes"],held=True,paused=True,pc=t.P["hold_pc"],instructions=123,cfsr=0,hfsr=0,memory_violations=0,guard_accesses=0,observer_dropped=0)
         log=lambda x:t.MARKER+json.dumps(x)
-        self.assertTrue(t.parse_result(log(d),meta)["passed"])
+        self.assertTrue(t.parse_result(log(d),meta,self.raw())["passed"])
         for k,v in [("held",False),("paused",False),("pc",0),("cfsr",1),("instructions",0),("guard_accesses",1),("observer_dropped",1)]:
-            self.assertFalse(t.parse_result(log(dict(d,**{k:v})),meta)["passed"])
-        for value in [log(dict(d,loaded_sha256="wrong")),log(d)+"\n"+log(d),"G2_TARGET_STARTUP_ERROR\n"+log(d)]:
-            with self.assertRaises(ValueError):t.parse_result(value,meta)
+            self.assertFalse(t.parse_result(log(dict(d,**{k:v})),meta,self.raw())["passed"])
+        for value in [log(dict(d,mapped_bytes=1)),log(d)+"\n"+log(d),"G2_TARGET_STARTUP_ERROR\n"+log(d)]:
+            with self.assertRaises(ValueError):t.parse_result(value,meta,self.raw())
+        with self.assertRaises(ValueError):t.parse_result(log(d),meta,self.raw()[:-1]+b"x")
     def test_startup_rewrite_is_length_and_loaded_identity_only(self):
         startup="try:\n    memory_policy=BlackwallMemoryPolicy(m,m['sysbus.cpu'],m['sysbus.main'],m['sysbus.itcm'],3829832)\n    e.StartAll()\n    e.PauseAll()\n"
         r=t.startup_runtime(startup,t.identity(self.raw()))
         self.assertIn("m['sysbus.itcm'],56)",r)
-        self.assertIn("mapped main identity mismatch",r)
+        self.assertIn("mapped-main.bin",r)
+        self.assertNotIn("System.Security.Cryptography",r)
         self.assertNotIn("SetRegister",r)
         self.assertNotIn("WriteDoubleWord",r)
         self.assertIn("G2_TARGET_PHASE mapped-hash",r)

@@ -104,12 +104,12 @@ def startup_runtime(startup,meta):
     # Verify mapped bytes in Renode itself, before starting original ARM code.
     check=(
         "    phase='mapped-hash'\n    Console.WriteLine('G2_TARGET_PHASE mapped-hash');Console.Out.Flush()\n"
-        "    from System import BitConverter,Console\n"
-        "    from System.Security.Cryptography import SHA256\n"
-        "    sha=SHA256.Create()\n"
-        f"    loaded_hash=str(BitConverter.ToString(sha.ComputeHash(m.SystemBus.ReadBytes({BASE},{meta['bytes']},True)))).replace('-','').lower()\n"
-        "    sha.Dispose()\n"
-        f"    if loaded_hash!='{meta['sha256']}':raise ValueError('mapped main identity mismatch')\n"
+        "    from System.IO import File\n"
+        f"    mapped_main=m.SystemBus.ReadBytes({BASE},{meta['bytes']},True)\n"
+        f"    if len(mapped_main)!={meta['bytes']}:raise ValueError('mapped main extent mismatch')\n"
+        "    mapped_bytes=len(mapped_main)\n"
+        "    File.WriteAllBytes('/work-output/mapped-main.bin',mapped_main)\n"
+        "    del mapped_main\n"
         "    phase='guest-execution'\n    Console.WriteLine('G2_TARGET_PHASE guest-execution');Console.Out.Flush()\n"
     )
     code=code.replace("    e.StartAll()\n",check+"    e.StartAll()\n")
@@ -117,7 +117,7 @@ def startup_runtime(startup,meta):
       "    phase='paused-evidence'\n    Console.WriteLine('G2_TARGET_PHASE paused-evidence');Console.Out.Flush()\n"
       "    cpu=m['sysbus.cpu'];bus=m.SystemBus\n"
       f"    guard_names={GUARDS!r}\n"
-      "    result=dict(loaded_sha256=loaded_hash,held=bool(activation_hold.Held),paused=bool(m.IsPaused),"
+      "    result=dict(mapped_bytes=mapped_bytes,held=bool(activation_hold.Held),paused=bool(m.IsPaused),"
       "pc=int(cpu.PC.RawValue),instructions=int(cpu.ExecutedInstructions),"
       "cfsr=int(bus.ReadDoubleWord(0xe000ed28)),hfsr=int(bus.ReadDoubleWord(0xe000ed2c)),"
       "memory_violations=int(memory_policy.Violations),guard_accesses=sum(int(m['sysbus.'+name].AccessCount) for name in guard_names),"
@@ -127,15 +127,15 @@ def startup_runtime(startup,meta):
       "    from System import Console\n"
       "    Console.WriteLine('G2_TARGET_STARTUP_ERROR '+json.dumps(dict(phase=locals().get('phase','setup'),kind=type(error).__name__)));Console.Out.Flush()\n"
     )
-def parse_result(log,meta):
+def parse_result(log,meta,mapped):
     matches=[line[len(MARKER):] for line in log.splitlines() if line.startswith(MARKER)]
     require(len(matches)==1 and not any(x in log for x in ("G2_TARGET_STARTUP_ERROR","There was an error executing","Could not compile")),"missing or failed native startup record")
     d=json.loads(matches[0])
-    require(set(d)=={"loaded_sha256","held","paused","pc","instructions","cfsr","hfsr","memory_violations","guard_accesses","observer_dropped"},"startup evidence schema")
-    require(d["loaded_sha256"]==meta["sha256"],"native loaded hash mismatch")
+    require(set(d)=={"mapped_bytes","held","paused","pc","instructions","cfsr","hfsr","memory_violations","guard_accesses","observer_dropped"},"startup evidence schema")
+    require(type(d["mapped_bytes"]) is int and d["mapped_bytes"]==meta["bytes"] and len(mapped)==meta["bytes"] and digest(mapped)==meta["sha256"],"native mapped identity mismatch")
     require(all(type(d[k]) is int and d[k]>=0 for k in ("pc","instructions","cfsr","hfsr","memory_violations","guard_accesses","observer_dropped")) and type(d["held"]) is bool and type(d["paused"]) is bool,"native evidence types")
     passed=(d["held"] and d["paused"] and d["pc"]==P["hold_pc"] and d["instructions"]>0 and all(d[k]==0 for k in ("cfsr","hfsr","memory_violations","guard_accesses","observer_dropped")))
-    return {**d,"passed":passed,"scope":"main reset to original activation hold","full_boot_verified":False,"physical_device_verified":False}
+    return {**d,"loaded_sha256":digest(mapped),"passed":passed,"scope":"main reset to original activation hold","full_boot_verified":False,"physical_device_verified":False}
 def execute(root,model,raw):
     meta=identity(raw)
     root.mkdir(mode=0o700)
@@ -169,7 +169,9 @@ def execute(root,model,raw):
                 except (ValueError,AttributeError):pass
         stock.emit(stage="native-diagnostics",candidate_sha256=meta["sha256"],exit_code=code,phases=phases,error_types=error_types,record_count=sum(line.startswith(MARKER) for line in data.splitlines()),compile_error="Could not compile" in data,monitor_error="There was an error executing" in data)
         require(code==0,"native process failed")
-        return parse_result(data,meta)
+        mapped=root/'exports'/'mapped-main.bin'
+        require(mapped.is_file() and mapped.resolve()==mapped and mapped.stat().st_size==meta['bytes'],'native mapped main export missing or wrong extent')
+        return parse_result(data,meta,mapped.read_bytes())
     finally:
         subprocess.run(["docker","rm","-f",name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=20,check=False)
 def run(blackwall,old,new,app):
@@ -194,7 +196,8 @@ def run(blackwall,old,new,app):
             require(len(reference)==faceclaw.P["bytes"] and digest(reference)==faceclaw.P["sha256"],"reference raw identity")
             candidate=extract_main(root/"45.bin",blackwall,P["output_bundle_sha256"])
             refmeta=identity(reference);meta=identity(candidate)
-            require(meta["sha256"]!=refmeta["sha256"],"candidate not distinct")
+            observed=P["observed_raw_candidate"]
+            require(all(meta[k]==observed[k] for k in ("bytes","sha256","initial_sp","reset_vector")) and meta["sha256"]!=refmeta["sha256"],"candidate raw identity differs from independently observed reconstruction")
             stock.emit(stage=stage,status="passed",reference=refmeta,candidate=meta)
             stage="startup-compatibility"
             model=components(blackwall);source=prefix(model["run.py"]);points=anchors(source,reference)
