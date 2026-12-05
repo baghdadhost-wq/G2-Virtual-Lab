@@ -11,9 +11,9 @@ import tempfile
 from urllib.parse import urlsplit
 import urllib.request
 try:
-    from . import lab, stock
+    from . import lab, stock, native_frame
 except ImportError:
-    import lab, stock
+    import lab, stock, native_frame
 P=lab.PINS["faceclaw38"]
 def require(ok,msg):lab.require(ok,msg)
 def check_g2flash(repo):
@@ -53,7 +53,7 @@ def audit_summary(d):
     frame=d.get("frame",{});stop=d.get("stop",{})
     passed=(d.get("schema")=="blackwall-faceclaw-audit/1" and d.get("profile")=="faceclaw38-main-reset" and d.get("evidence_level")=="versioned" and d.get("execution_provenance")=="recorded" and d.get("execution_passed") is True and d.get("semantic_checks_passed") is True and d.get("framebuffer_source")=="native-record" and frame.get("matches_stopped_sram") is True and frame.get("width")==576 and frame.get("height")==288 and isinstance(frame.get("nonzero"),int) and frame["nonzero"]>0 and all(type(stop.get(k)) is int and stop[k]==0 for k in ("guard_accesses","cfsr","hfsr","memory_violations")) and d.get("full_boot_verified") is False and d.get("physical_device_verified") is False)
     return {"passed":passed,"execution_passed":d.get("execution_passed") is True,"semantic_passed":d.get("semantic_checks_passed") is True,"frame_matches_sram":frame.get("matches_stopped_sram") is True,"full_boot_verified":False,"physical_device_verified":False,"scope":"pinned Faceclaw/38 main reset to stock fallback screen"}
-def run(blackwall,g2flash):
+def run(blackwall,g2flash,node=None):
     blackwall=lab.check_upstream(blackwall);g2flash=check_g2flash(g2flash);lab.inspect_image();os.umask(0o077)
     stage="download"
     with tempfile.TemporaryDirectory(prefix="g2-cfw-private-") as folder:
@@ -74,12 +74,22 @@ def run(blackwall,g2flash):
             result=audit_summary(json.loads(audit.read_text()))
             ok=code==0 and result["passed"]
             stock.emit(stage=stage,status="passed" if ok else "failed",exit_code=code,**result)
-            return 0 if ok else 1
+            if not ok:return 1
+            if node:
+                stage="frame-interchange"
+                native_frame.export_report(root/"report",root/"native.g2frame")
+                command=[str(node),str(lab.ROOT/"native-frame-cli.cjs"),str(root/"native.g2frame")]
+                proc=subprocess.run(command,capture_output=True,text=True,timeout=120)
+                require(proc.returncode==0,"frame transport verification failed")
+                result=json.loads(proc.stdout)
+                require(result.get("passed") is True and result.get("pixels_compared")==576*288 and result.get("scene_equal") is True and result.get("compressed_session_equal") is True and result.get("live_bridge") is False,"frame interchange evidence failed")
+                stock.emit(stage=stage,status="passed",**{k:result[k] for k in ("pixels_compared","scene_equal","compressed_session_equal","commands","logical_bytes","wire_bytes","uncompressed_wire_bytes","event_summary_verified","lens_identity","live_bridge")})
+            return 0
         except Exception as e:
             stock.emit(stage=stage,status="failed",error_type=type(e).__name__)
             return 1
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--blackwall",required=True,type=Path);p.add_argument("--g2flash",required=True,type=Path);a=p.parse_args()
-    try:return run(a.blackwall,a.g2flash)
+    p=argparse.ArgumentParser();p.add_argument("--blackwall",required=True,type=Path);p.add_argument("--g2flash",required=True,type=Path);p.add_argument("--node",type=Path);a=p.parse_args()
+    try:return run(a.blackwall,a.g2flash,a.node)
     except Exception as e:stock.emit(stage="preflight",status="failed",error_type=type(e).__name__);return 1
 if __name__=="__main__":sys.exit(main())

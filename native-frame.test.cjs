@@ -1,0 +1,15 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),vm=require('node:vm'),{parseFrame,commands,renderFrame,W,H}=require('./native-frame.cjs'),{verify}=require('./native-frame-cli.cjs');
+const subtle=crypto.webcrypto.subtle;
+function sample(){const p=Buffer.alloc(W*H);for(let i=0;i<p.length;i++)p[i]=(i+Math.floor(i/W))%16;return {schema:'g2-lab-frame/1',source:'blackwall-faceclaw38-main-reset',width:W,height:H,encoding:'u8-gray4',sha256:crypto.createHash('sha256').update(p).digest('hex'),nonzero:p.filter(v=>v!==0).length,pixels:p.toString('base64'),events:{irq_entries:1,handler_calls:1,event_completed:1,event_chunks:4},scope:{full_boot_verified:false,physical_device_verified:false,lens_identity:'unassigned'}}}
+const parse=d=>parseFrame(JSON.stringify(d),subtle);
+test('verified frame preserves unpacked intensity',async()=>{const d=sample(),f=await parse(d);a.equal(f.pixels.length,165888);a.equal(f.pixels[15],15)});
+test('SHA mismatch rejected',async()=>{const d=sample();d.sha256='0'.repeat(64);await a.rejects(parse(d),/SHA-256 mismatch/)});
+test('false physical attribution rejected',async()=>{const d=sample();d.scope.lens_identity='left';await a.rejects(parse(d),/scope/)});
+test('invalid event evidence rejected',async()=>{const d=sample();d.events.event_chunks=3;await a.rejects(parse(d),/event summary/)});
+test('out of range pixels rejected',async()=>{const d=sample(),p=Buffer.from(d.pixels,'base64');p[0]=16;d.pixels=p.toString('base64');await a.rejects(parse(d),/pixel/)});
+test('worst case RLE fits wire and roundtrips',async()=>{const f=await parse(sample());const c=commands(f);a.equal(c.length,19);a.ok(c.every(v=>v.length<=65535));a.deepEqual(renderFrame(f),f.pixels)});
+test('long runs roundtrip exactly',()=>{const f={width:W,height:H,pixels:new Uint8Array(W*H).fill(9)};a.deepEqual(renderFrame(f),f.pixels)});
+test('frame remains separate from 640x480 model',async()=>{const d=sample();d.height=480;await a.rejects(parse(d),/profile/)});
+test('native frame crosses compressed session',async()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'g2-frame-test-'));try{const file=path.join(dir,'sample.json');fs.writeFileSync(file,JSON.stringify(sample()));const x=await verify(file);a.equal(x.pixels_compared,165888);a.equal(x.compressed_session_equal,true);a.equal(x.live_bridge,false)}finally{fs.rmSync(dir,{recursive:true,force:true})}});
+test('browser bundle exposes same verified renderer',async()=>{const c=vm.createContext({subtle,input:JSON.stringify(sample())});vm.runInContext(fs.readFileSync('protocol-browser.js','utf8'),c);const v=await vm.runInContext("(async()=>{const f=await G2ProtocolLab.parseFrame(input,subtle);const p=G2ProtocolLab.renderFrame(f);return p.length===f.pixels.length&&p.every((v,i)=>v===f.pixels[i])})()",c);a.equal(v,true)});
+test('browser import code parses',()=>{const h=fs.readFileSync('native-lab.html','utf8');for(const m of h.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1])});

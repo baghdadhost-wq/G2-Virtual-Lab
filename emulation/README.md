@@ -27,3 +27,6 @@ Stock normal scenario independently passed on GitHub ARM64 (run 47498450209, 33/
 
 ## v0.9 verified results
 Run 47499071791 verified stock unknown boot marker rejection (29/29) and reconstructed exact Faceclaw/38 main image (3829832 bytes), executed main-reset fallback screen and confirmed stopped SRAM frame equality. See evidence.json. Not full boot, custom HUD or physical verification.
+
+## v1.3 private native framebuffer interchange
+After a fresh passing pinned Faceclaw/38 audit, export only the audited 576x288 unpacked gray4 frame and the four verified touch counters to an owner-only temporary g2frame JSON. Cross-check SHA-256, nonzero count, provenance and bounds; Node converts it to 18 bounded RLE band commands plus PRESENT, compares all pixels in SceneScreen and again through CompressedSession. The single native frame is unassigned to a physical lens; the left virtual slot is a test target only. CI prints aggregate counts, no pixels or artifacts. Private browser import uses Web Crypto and the same scene renderer. This is offline post-run interchange, not live Renode control, native custom HUD or hardware GATT. The envelope checksum detects corruption, not proof of origin on an independently supplied file. See Actions for actual results.

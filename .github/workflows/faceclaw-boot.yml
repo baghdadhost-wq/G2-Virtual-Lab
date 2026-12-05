@@ -2,7 +2,7 @@ name: G2 rejection and Faceclaw main reset
 on:
   push:
     branches: [main]
-    paths: ['emulation/faceclaw.py','emulation/test_faceclaw.py','emulation/pins.json','.github/workflows/faceclaw-boot.yml']
+    paths: ['emulation/faceclaw.py','emulation/test_faceclaw.py','emulation/native_frame.py','native-frame*.cjs','emulation/pins.json','.github/workflows/faceclaw-boot.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,8 +18,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Test strict audit
-        run: python3 -m unittest emulation.test_faceclaw -v
+        run: python3 -m unittest emulation.test_faceclaw emulation.test_native_frame -v
       - name: Fetch pinned Blackwall
         run: |
           git init "$RUNNER_TEMP/blackwall-native"
@@ -41,4 +44,4 @@ jobs:
         run: sudo -H env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root PYTHONDONTWRITEBYTECODE=1 python3 emulation/stock.py --blackwall "$RUNNER_TEMP/blackwall-native" --scenario unknown-boot-marker
       - name: Rebuild candidate and run exact pinned Faceclaw main reset
         if: matrix.scenario == 'faceclaw38'
-        run: sudo -H env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root PYTHONDONTWRITEBYTECODE=1 python3 emulation/faceclaw.py --blackwall "$RUNNER_TEMP/blackwall-native" --g2flash "$RUNNER_TEMP/g2flash38"
+        run: sudo -H env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root PYTHONDONTWRITEBYTECODE=1 python3 emulation/faceclaw.py --blackwall "$RUNNER_TEMP/blackwall-native" --g2flash "$RUNNER_TEMP/g2flash38" --node "$(command -v node)"
