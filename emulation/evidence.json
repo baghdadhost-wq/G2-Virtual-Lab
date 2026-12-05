@@ -518,5 +518,35 @@
     ],
     "physical_device_verified": false,
     "original_firmware_verified": false
+  },
+  "guest_nor_restart": {
+    "status": "passed",
+    "revision": "5fa370233deb5f03574b5b5a25bbfbb8086d06a5",
+    "run": 47532275705,
+    "job": 145711906621,
+    "host_tests": 2,
+    "bytes_compared": 12582912,
+    "guest_read_bytes": 7,
+    "guest_read_transfers": 2,
+    "hashes": {
+      "primary.bin": "15ffc1890473922fb051782771bf0867baf0bc0739f00798f876d2bf4d9e46b1",
+      "secondary.bin": "0e0c4c4151760a17af3b2925491916a01769b52f12308aba4d55ba1f6b7689b3"
+    },
+    "separate_processes": true,
+    "only_committed_nor_transferred": true,
+    "original_firmware_verified": false,
+    "physical_device_verified": false
+  },
+  "guest_erase_cancel": {
+    "status": "passed",
+    "revision": "5fa370233deb5f03574b5b5a25bbfbb8086d06a5",
+    "run": 47532275696,
+    "job": 145711906530,
+    "host_tests_per_job": 7,
+    "all_six_jobs_passed": true,
+    "sector_bytes": 4096,
+    "retained_programmed_bytes": 7,
+    "neighbor_samples": 8,
+    "physical_device_verified": false
   }
 }

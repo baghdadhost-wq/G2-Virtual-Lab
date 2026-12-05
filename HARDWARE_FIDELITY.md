@@ -47,3 +47,5 @@ Parallel S01 diagnostics and physical evidence ledger added; reference aliases s
 Parallel timing/alias/identity CI passed 47529095014. Stock NOR read comparison passed 47528779271. New independent full stock boot alias diagnostic and frozen controller host-MMIO program/reset diagnostic are evidence-only, not production changes or measured physical parity.
 
 Stock shared alias boot and host-driven frozen MSPI completion/reset passed (47530523375, 47530523382). Guest-driven synthetic MSPI and SysTick ISR timing probes added independently; physical timing, TrustZone and original guest persistence remain open.
+
+Synthetic guest NOR restart passed full two-window byte equality and real guest FIFO readback (47532275705); six guest jobs passed including pending erase cancellation (47532275696). Added official stock boot restart diagnostic, no claim of complete original application persistence or physical power loss.
