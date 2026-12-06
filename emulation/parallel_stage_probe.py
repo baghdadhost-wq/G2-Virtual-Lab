@@ -39,6 +39,9 @@ CASES={
  "uart-cpu-tx1":("S04","verify_uart1_irq_cpu.py","4f12835a80a939101823022a3759fceee945669c",["--module","1"]),
  "uart-cpu-tx2":("S04","verify_uart1_irq_cpu.py","4f12835a80a939101823022a3759fceee945669c",["--module","2"]),
  "uart-cpu-tx3":("S04","verify_uart1_irq_cpu.py","4f12835a80a939101823022a3759fceee945669c",["--module","3"]),
+ "uart-enable":("S04","verify_uart_enable_irq.py","7f3f9f41a2aa886eb7fff27d4879fb8ca8e93d6e",[]),
+ "pmic-adc-config":("S06","verify_pmic_adc_storage.py","cea471447fe70a6b05633677667e2088f8671b6a",[]),
+ "recovery-mram":("S07","verify_recovery_mram_boundaries.py","b0f223e7873a7b06870a979471f74e24c37b08c1",[]),
  "imu-threshold":("S05","verify_imu_fifo_threshold.py","844acc5cdecd21bf73ece24dd789caa14d0a4917",[]),
  "watchdog-negative":("S06","verify_renode_watchdog.py","feffa94d1254cfadb90db5ee474c3841929a44d0",["--case","unsupported-xtal","--case","partial-access","--case","invalid-restart"]),
  "recovery-power":("S07","verify_recovery_power_cycle.py","4b3a48e0f958f142e5b84eb16503761c61fd6595",[]),
@@ -180,6 +183,11 @@ def frozen_runner(source,model,case):
     raise ValueError("unknown frozen input case")
 def validate(case,r):
     lab.require(r.get("passed") is True,"component suite did not pass")
+    if case=="recovery-mram":
+        lab.require(r.get("hardware_accessed") is False and r.get("silicon_rom_permissions_verified") is False and r.get("scope")=="C# policy23 + full-scope11 + boot-scope18 + actual Program rejection8 with full4MiB before/after; CPU registers are synthetic and guest does not execute.","recovery scope")
+        return dict(checks=60,atomic_rejections=8)
+    if case=="uart-enable":
+        lab.require(r.get("hardware_accessed") is False and r.get("Apollo_TX_event_timing_verified") is False,"UART timing scope")
     if case=="recovery-power":
         lab.require(r.get("marker")==["BLACKWALL_RECOVERY_POWER 24"],"power lifecycle exact assertion count")
         return dict(checks=24)
@@ -223,6 +231,8 @@ def validate(case,r):
     if case.startswith("imu"):
         lab.require(r.get("original_firmware_executed") is False and r.get("bus_integration") is False,"IMU scope")
         if case=="imu32":lab.require(r.get("frame_bytes")==32,"IMU frame extent")
+    if case=="uart-enable":
+        lab.require(all("no-new-TX-cause-on-enable-"+str(n) in r["checks"] and "actual-byte-still-raises-TX-"+str(n) in r["checks"] for n in range(4)),"UART profile controls")
     if case=="uart-rx":
         lab.require({"invalid-module-1","invalid-module-3","explicit-uart2-supported","interrupts-required-0","interrupts-required-2"}<=set(r["checks"]),"RX capability boundary tests missing")
     return dict(checks=count)
