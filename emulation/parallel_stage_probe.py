@@ -42,6 +42,7 @@ CASES={
  "uart-enable":("S04","verify_uart_enable_irq.py","7f3f9f41a2aa886eb7fff27d4879fb8ca8e93d6e",[]),
  "pmic-adc-config":("S06","verify_pmic_adc_storage.py","cea471447fe70a6b05633677667e2088f8671b6a",[]),
  "recovery-mram":("S07","verify_recovery_mram_boundaries.py","b0f223e7873a7b06870a979471f74e24c37b08c1",[]),
+ "imu-config":("S05","verify_imu_fifo_configuration.py","848a4fa6a8a2064be1cd0f5289b9a08efb916f8d",[]),
  "imu-threshold":("S05","verify_imu_fifo_threshold.py","844acc5cdecd21bf73ece24dd789caa14d0a4917",[]),
  "watchdog-negative":("S06","verify_renode_watchdog.py","feffa94d1254cfadb90db5ee474c3841929a44d0",["--case","unsupported-xtal","--case","partial-access","--case","invalid-restart"]),
  "recovery-power":("S07","verify_recovery_power_cycle.py","4b3a48e0f958f142e5b84eb16503761c61fd6595",[]),
@@ -172,6 +173,15 @@ def uart_execution(log):
     return x
 def frozen_runner(source,model,case):
     lab.require(board_audit.git_blob_sha(model)=="2c1483e9c153d6266a4308ac1a8fe271c9210221","frozen public stock identity")
+    if case=="imu-config":
+        for name in ("BlackwallImuIdentity","BlackwallImuRawFifo","BlackwallImuFifoThreshold","BlackwallImuFifoTransport","BlackwallImuFifoConfiguration"):
+            lab.require(model.count(("class "+name+" ").encode())==1,"configuration class inventory")
+        old="""model=(S/'mspi0-rx-main-01/stock24/strict.cs').read_text()
+for n in ['renode-imu-identity.cs','renode-imu-raw-fifo.cs','renode-imu-fifo-threshold.cs','renode-imu-fifo-transport.cs','renode-imu-fifo-configuration.cs']:
+ p=ROOT/'tools'/n
+ if p.exists():model+='\\n'+p.read_text()
+"""
+        return replace_exact(source,old,"model=(ROOT/'models/stock24/strict.cs').read_text()\n")
     if case.startswith("imu-transport"):
         for name in ("BlackwallImuIdentity","BlackwallImuRawFifo","BlackwallImuFifoThreshold","BlackwallImuFifoTransport"):
             lab.require(model.count(("class "+name+" ").encode())==1,"transport class inventory")
@@ -197,6 +207,10 @@ def validate(case,r):
         expected=dict(words=[2,1 if tx_only else 0x21,0x1234,31+module],tx=[89,90] if tx_only else [90],entries=2,exceptions=2,active=31+module,irq=False,assertions=2)
         lab.require(r.get("expected")==expected and r.get("observed")==expected,"native guest IRQ evidence")
         return dict(module=module,guest_irq_entries=2,exception_entries=2,active_vector=31+module,tx_bytes=len(expected["tx"]))
+    if case=="imu-config":
+        count=r.get("count")
+        lab.require(type(count) is int and count>0 and len(r.get("checks",[]))==count and r.get("original_arm_executed") is False and {"configured-ready","configured-fifo-bytes","reset-clears-config-and-gates","shared-smc-reserved-change-rejected"}<=set(r["checks"]),"IMU configuration evidence")
+        return dict(checks=count)
     if case.startswith("imu-transport"):
         count=r.get("count")
         lab.require(type(count) is int and count>0 and len(r.get("checks",[]))==count and r.get("real_iom_backend") is True and r.get("original_firmware_executed") is False and r.get("big_endian") is (case=="imu-transport-be"),"IOM transport evidence")
@@ -257,7 +271,7 @@ def run(repo,case,clang,lld):
             runner=threshold_runner(runner,model)
             target=local/"models/stock24";target.mkdir(parents=True)
             (target/"strict.cs").write_bytes(model)
-        if case.startswith(("imu-transport","uart-cpu")):
+        if case.startswith(("imu-transport","uart-cpu")) or case=="imu-config":
             model=(repo/"models/stock24/strict.cs").read_bytes()
             runner=frozen_runner(runner,model,case)
             target=local/"models/stock24";target.mkdir(parents=True)
@@ -274,7 +288,7 @@ def run(repo,case,clang,lld):
         extra=list(args)
         if case.startswith("watchdog"):extra+=["--image",image]
         env=dict(os.environ,HOME=str(home),PYTHONDONTWRITEBYTECODE="1")
-        input_args=[str(base),str(output)] if case=="imu-threshold" or case.startswith("imu-transport") else [str(output)]
+        input_args=[str(base),str(output)] if case in ("imu-threshold","imu-config") or case.startswith("imu-transport") else [str(output)]
         if case.startswith("uart-cpu"):input_args=[str(local/"models/stock24/board.repl"),str(output)]
         process=subprocess.run([sys.executable,str(path),*input_args,*extra],cwd=local,env=env,capture_output=True,timeout=900)
         # These selected suites use only synthetic public inputs.

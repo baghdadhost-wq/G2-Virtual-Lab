@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [board-coupling, security-inventory, uart-enable, pmic-adc-config, recovery-mram]
+        case: [imu-config, reference-boundaries]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 25
     steps:
@@ -28,11 +28,11 @@ jobs:
           git -C "$RUNNER_TEMP/blackwall-stock-src" checkout --detach FETCH_HEAD
           python3 emulation/lab.py check-upstream "$RUNNER_TEMP/blackwall-stock-src"
       - name: Read-only model gap audit
-        if: matrix.case == 'board-coupling' || matrix.case == 'security-inventory'
+        if: matrix.case == 'reference-boundaries'
         run: python3 emulation/batch_gap_audit.py --case ${{ matrix.case }} --blackwall "$RUNNER_TEMP/blackwall-stock-src"
       - name: Pinned Renode
-        if: matrix.case != 'board-coupling' && matrix.case != 'security-inventory'
+        if: matrix.case == 'imu-config'
         run: docker pull --platform linux/arm64 ghcr.io/hmmhmmhm/blackwall-renode@sha256:4f5f20c390e8c0d2b6336cdb708023cd2110e98ebaed9ae59f995bc057cbc0f8
       - name: Execute independent public component
-        if: matrix.case != 'board-coupling' && matrix.case != 'security-inventory'
+        if: matrix.case == 'imu-config'
         run: sudo -H env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root PYTHONDONTWRITEBYTECODE=1 python3 emulation/parallel_stage_probe.py --case ${{ matrix.case }} --blackwall "$RUNNER_TEMP/blackwall-stock-src" --clang /usr/bin/false --lld /usr/bin/false
