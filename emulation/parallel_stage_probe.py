@@ -42,6 +42,7 @@ CASES={
  "uart-enable":("S04","verify_uart_enable_irq.py","7f3f9f41a2aa886eb7fff27d4879fb8ca8e93d6e",[]),
  "pmic-adc-config":("S06","verify_pmic_adc_storage.py","cea471447fe70a6b05633677667e2088f8671b6a",[]),
  "recovery-mram":("S07","verify_recovery_mram_boundaries.py","b0f223e7873a7b06870a979471f74e24c37b08c1",[]),
+ "imu-config-candidate":("S05","verify_imu_fifo_configuration.py","848a4fa6a8a2064be1cd0f5289b9a08efb916f8d",[]),
  "imu-config":("S05","verify_imu_fifo_configuration.py","848a4fa6a8a2064be1cd0f5289b9a08efb916f8d",[]),
  "imu-threshold":("S05","verify_imu_fifo_threshold.py","844acc5cdecd21bf73ece24dd789caa14d0a4917",[]),
  "watchdog-negative":("S06","verify_renode_watchdog.py","feffa94d1254cfadb90db5ee474c3841929a44d0",["--case","unsupported-xtal","--case","partial-access","--case","invalid-restart"]),
@@ -171,9 +172,21 @@ def uart_execution(log):
     x=rows[0]
     lab.require(set(x)=={"before","after","pc","cfsr","hfsr","guards","paused"} and all(type(x[k]) is int for k in ("before","after","pc","cfsr","hfsr","guards")) and x["before"]==0 and x["after"]>0 and x["cfsr"]==x["hfsr"]==x["guards"]==0 and x["paused"] is True,"native UART CPU progress/fault evidence")
     return x
+def imu_identity_candidate(model,replacement):
+    # A separate diagnostic candidate: the public runner requires
+    # initialIregReady, absent from the frozen stock identity constructor.
+    # Replace the complete identity namespace only, never the production board.
+    lab.require(board_audit.git_blob_sha(model)=="2c1483e9c153d6266a4308ac1a8fe271c9210221" and board_audit.git_blob_sha(replacement)=="eb1114a0d576bdf5e0e3f35e927c95cf13a0a3f3","exact candidate inputs")
+    marker=b"namespace Antmicro.Renode.Peripherals.Miscellaneous"
+    anchor=model.index(b"public interface IBlackwallImuIndirectExtension")
+    start=model.rfind(marker,0,anchor);end=model.index(b"\n"+marker,anchor)
+    old=model[start:end]
+    lab.require(start>=0 and b"class BlackwallImuGafBootstrap" in old and b"initialIregReady" not in old and b"initialIregReady" in replacement,"identity version boundary")
+    lab.require(b"BlackwallImuGafBootstrap" not in model[:start]+model[end:],"external bootstrap dependency")
+    return model[:start]+replacement+b"\n"+model[end:]
 def frozen_runner(source,model,case):
     lab.require(board_audit.git_blob_sha(model)=="2c1483e9c153d6266a4308ac1a8fe271c9210221","frozen public stock identity")
-    if case=="imu-config":
+    if case in ("imu-config","imu-config-candidate"):
         for name in ("BlackwallImuIdentity","BlackwallImuRawFifo","BlackwallImuFifoThreshold","BlackwallImuFifoTransport","BlackwallImuFifoConfiguration"):
             lab.require(model.count(("class "+name+" ").encode())==1,"configuration class inventory")
         old="""model=(S/'mspi0-rx-main-01/stock24/strict.cs').read_text()
@@ -207,7 +220,7 @@ def validate(case,r):
         expected=dict(words=[2,1 if tx_only else 0x21,0x1234,31+module],tx=[89,90] if tx_only else [90],entries=2,exceptions=2,active=31+module,irq=False,assertions=2)
         lab.require(r.get("expected")==expected and r.get("observed")==expected,"native guest IRQ evidence")
         return dict(module=module,guest_irq_entries=2,exception_entries=2,active_vector=31+module,tx_bytes=len(expected["tx"]))
-    if case=="imu-config":
+    if case in ("imu-config","imu-config-candidate"):
         count=r.get("count")
         lab.require(type(count) is int and count>0 and len(r.get("checks",[]))==count and r.get("original_arm_executed") is False and {"configured-ready","configured-fifo-bytes","reset-clears-config-and-gates","shared-smc-reserved-change-rejected"}<=set(r["checks"]),"IMU configuration evidence")
         return dict(checks=count)
@@ -271,10 +284,12 @@ def run(repo,case,clang,lld):
             runner=threshold_runner(runner,model)
             target=local/"models/stock24";target.mkdir(parents=True)
             (target/"strict.cs").write_bytes(model)
-        if case.startswith(("imu-transport","uart-cpu")) or case=="imu-config":
+        if case.startswith(("imu-transport","uart-cpu")) or case in ("imu-config","imu-config-candidate"):
             model=(repo/"models/stock24/strict.cs").read_bytes()
             runner=frozen_runner(runner,model,case)
             target=local/"models/stock24";target.mkdir(parents=True)
+            if case=="imu-config-candidate":
+                model=imu_identity_candidate(model,(repo/"tools/renode-imu-identity.cs").read_bytes())
             (target/"strict.cs").write_bytes(model)
             if case.startswith("uart-cpu"):
                 board=(repo/"models/stock24/board.repl").read_bytes()
@@ -288,7 +303,7 @@ def run(repo,case,clang,lld):
         extra=list(args)
         if case.startswith("watchdog"):extra+=["--image",image]
         env=dict(os.environ,HOME=str(home),PYTHONDONTWRITEBYTECODE="1")
-        input_args=[str(base),str(output)] if case in ("imu-threshold","imu-config") or case.startswith("imu-transport") else [str(output)]
+        input_args=[str(base),str(output)] if case in ("imu-threshold","imu-config","imu-config-candidate") or case.startswith("imu-transport") else [str(output)]
         if case.startswith("uart-cpu"):input_args=[str(local/"models/stock24/board.repl"),str(output)]
         process=subprocess.run([sys.executable,str(path),*input_args,*extra],cwd=local,env=env,capture_output=True,timeout=900)
         # These selected suites use only synthetic public inputs.
