@@ -44,6 +44,8 @@ CASES={
  "recovery-mram":("S07","verify_recovery_mram_boundaries.py","b0f223e7873a7b06870a979471f74e24c37b08c1",[]),
  "imu-config-candidate":("S05","verify_imu_fifo_configuration.py","848a4fa6a8a2064be1cd0f5289b9a08efb916f8d",[]),
  "imu-config":("S05","verify_imu_fifo_configuration.py","848a4fa6a8a2064be1cd0f5289b9a08efb916f8d",[]),
+ "imu-gpio":("S05","verify_imu_fifo_gpio.py","2cc8ca80808bd9bed299bd872be0a931d4945d17",[]),
+ "pmic-buck":("S06","verify_pmic_buck_storage.py","c3eecb86f8e50ac14b752a6348e3188b7d2b4d63",[]),
  "imu-threshold":("S05","verify_imu_fifo_threshold.py","844acc5cdecd21bf73ece24dd789caa14d0a4917",[]),
  "watchdog-negative":("S06","verify_renode_watchdog.py","feffa94d1254cfadb90db5ee474c3841929a44d0",["--case","unsupported-xtal","--case","partial-access","--case","invalid-restart"]),
  "recovery-power":("S07","verify_recovery_power_cycle.py","4b3a48e0f958f142e5b84eb16503761c61fd6595",[]),
@@ -184,6 +186,17 @@ def imu_identity_candidate(model,replacement):
     lab.require(start>=0 and b"class BlackwallImuGafBootstrap" in old and b"initialIregReady" not in old and b"initialIregReady" in replacement,"identity version boundary")
     lab.require(b"BlackwallImuGafBootstrap" not in model[:start]+model[end:],"external bootstrap dependency")
     return model[:start]+replacement+b"\n"+model[end:]
+def gpio_runner(source,model,core,int1):
+    lab.require(board_audit.git_blob_sha(model)=="2c1483e9c153d6266a4308ac1a8fe271c9210221" and board_audit.git_blob_sha(core)=="aa501736daf0c7cf3271ab632f49fba25a83fed0" and board_audit.git_blob_sha(int1)=="973d2c45b60179b603dc28f130e99deceb0f7790","exact GPIO inputs")
+    def gpio(raw):
+        i=raw.index(b"    public sealed class BlackwallGpioInterruptIdle")
+        return raw[i:raw.index(b"    public sealed class BlackwallGpioConfig",i)]
+    lab.require(gpio(model)==gpio(core) and b"BlackwallGpioInterruptIdle gpioInterruptController = null)" in model and b"GpioInterrupts = gpioInterruptIdle ? (gpioInterruptController ?? new BlackwallGpioInterruptIdle()) : null;" in model and b"class BlackwallImuInt1Gpio" not in model,"frozen GPIO composition boundary")
+    for name in (b"BlackwallImuRawFifo",b"BlackwallImuFifoThreshold",b"BlackwallImuFifoTransport"):
+        lab.require(model.count(b"class "+name+b" ")==1,"FIFO class identity")
+    start=source.index("model=(S/'mspi0-rx-main-01/stock24/strict.cs')")
+    end=source.index("model+='''",start)
+    return replace_exact(source,source[start:end],"model=(ROOT/'models/stock24/strict.cs').read_text()+'\\n'+(ROOT/'tools/renode-imu-int1-gpio.cs').read_text()\n")
 def frozen_runner(source,model,case):
     lab.require(board_audit.git_blob_sha(model)=="2c1483e9c153d6266a4308ac1a8fe271c9210221","frozen public stock identity")
     if case in ("imu-config","imu-config-candidate"):
@@ -223,6 +236,10 @@ def validate(case,r):
     if case in ("imu-config","imu-config-candidate"):
         count=r.get("count")
         lab.require(type(count) is int and count>0 and len(r.get("checks",[]))==count and r.get("original_arm_executed") is False and {"configured-ready","configured-fifo-bytes","reset-clears-config-and-gates","shared-smc-reserved-change-rejected"}<=set(r["checks"]),"IMU configuration evidence")
+        return dict(checks=count)
+    if case=="imu-gpio":
+        count=r.get("count")
+        lab.require(type(count) is int and count>0 and len(r.get("checks",[]))==count and r.get("original_arm_executed") is False and {"initial-low","pulse-before-expiry","pulse-expiry-status-still-high","pulse-reset-cancels-timer","active-low-profile-rejected"}<=set(r["checks"]),"GPIO transport evidence")
         return dict(checks=count)
     if case.startswith("imu-transport"):
         count=r.get("count")
@@ -279,6 +296,11 @@ def run(repo,case,clang,lld):
         runner=source.decode()
         if case=="uart-rx":
             runner=reconcile_rx(runner,(repo/"tools/renode-strict-mmio.cs").read_bytes())
+        if case=="imu-gpio":
+            model=(repo/"models/stock24/strict.cs").read_bytes()
+            runner=gpio_runner(runner,model,(repo/"tools/renode-strict-mmio.cs").read_bytes(),(repo/"tools/renode-imu-int1-gpio.cs").read_bytes())
+            target=local/"models/stock24";target.mkdir(parents=True)
+            (target/"strict.cs").write_bytes(model)
         if case=="imu-threshold":
             model=(repo/"models/stock24/strict.cs").read_bytes()
             runner=threshold_runner(runner,model)
@@ -303,7 +325,7 @@ def run(repo,case,clang,lld):
         extra=list(args)
         if case.startswith("watchdog"):extra+=["--image",image]
         env=dict(os.environ,HOME=str(home),PYTHONDONTWRITEBYTECODE="1")
-        input_args=[str(base),str(output)] if case in ("imu-threshold","imu-config","imu-config-candidate") or case.startswith("imu-transport") else [str(output)]
+        input_args=[str(base),str(output)] if case in ("imu-threshold","imu-config","imu-config-candidate","imu-gpio") or case.startswith("imu-transport") else [str(output)]
         if case.startswith("uart-cpu"):input_args=[str(local/"models/stock24/board.repl"),str(output)]
         process=subprocess.run([sys.executable,str(path),*input_args,*extra],cwd=local,env=env,capture_output=True,timeout=900)
         # These selected suites use only synthetic public inputs.

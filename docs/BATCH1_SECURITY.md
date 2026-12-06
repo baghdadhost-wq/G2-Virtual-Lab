@@ -1,0 +1,6 @@
+# Independent batch 1: silicon security evidence
+Ambiq Apollo510B datasheet DS-A510B, section 5.3.1, p.51 (https://contentportal.ambiq.com/documents/20123/4530417/Apollo510B-SoC-Datasheet.pdf) describes CPU TrustZone, SAU and separate protection of ITCM/DTCM/SSRAM from nonsecure bus masters. Runtime DMA/GPU/display-controller masters are nonsecure; SAU alone does not qualify their access. Security partitioning is firmware-configured, not inferred from CPU name. The manufacturer product page https://ambiq.com/product/apollo510b/ confirms support, not the actual G2 configuration. No change to the model's security setting, no boot or signature bypass.
+
+Next evidence: exact chip revision per temple, authorized security configuration observations, positive/negative CPU and DMA/GPU access tests; separate SAU, TGU, SSRAM protection, interrupt attribution and reset policy. Do not mark any physical region secure/nonsecure from a lexical inventory alone.
+
+GPU raster test uses a test-only MMIO port, exact pinned Nema consumer, four grayscale pixels and unchanged neighboring bytes; not the production GPU mapping. IMU GPIO uses pinned stock GPIO and appended public INT1 model; pulse durations are declared virtual profiles. BUCK tests cover only digital configuration and requests, not actual rails. No production board promotion.
